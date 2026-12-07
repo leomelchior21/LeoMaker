@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.shots-raw/
+reference/
+*.log
+.env
+.env.*
+.vercel
