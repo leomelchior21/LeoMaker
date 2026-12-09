@@ -9,14 +9,16 @@ import { getLang, onLang, setLang, chapters } from './content/copy';
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 setLang(getLang());
 
-const lenis = new Lenis({ duration: reduced ? 0 : 1.15, smoothWheel: !reduced, wheelMultiplier: 0.9, touchMultiplier: 1.2 });
+// scroll sensitivity: the user picked 2.2× in a side-by-side test (2026-12-08)
+const SENS = 2.2;
+const lenis = new Lenis({ duration: reduced ? 0 : 1.15, smoothWheel: !reduced, wheelMultiplier: 0.9 * SENS, touchMultiplier: 1.2 * SENS });
 (window as any).__lenis = lenis;
 const raf = (t: number) => { lenis.raf(t); requestAnimationFrame(raf); };
 requestAnimationFrame(raf);
 const scrollTo = (y: number) => lenis.scrollTo(y, { duration: reduced ? 0 : 1.4 });
 
 const sheet = new ProjectSheet();
-const openProject = (slug: string) => sheet.open(slug);
+const openProject = (slug: string, from?: HTMLElement) => sheet.open(slug, from);
 sheet.onOpenChange = (open) => { document.body.classList.toggle('dim', open); open ? lenis.stop() : lenis.start(); };
 
 const consoleSection = document.getElementById('console')!;

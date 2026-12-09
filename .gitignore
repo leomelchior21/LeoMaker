@@ -6,3 +6,4 @@ reference/
 .env
 .env.*
 .vercel
+.logos-raw/

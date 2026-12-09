@@ -8,40 +8,51 @@ from PIL import Image, ImageStat, ImageChops, ImageDraw, ImageFont
 
 ROOT = 'public/projects'
 CODE = os.path.abspath('..')
-MAX_SHOTS = 7
+MAX_SHOTS = 12
 manifest = {}
 
 def sig(im):
-    return im.convert('L').resize((48, 30), Image.BILINEAR)
+    return im.convert('L').resize((64, 40), Image.BILINEAR)
 
-def differs(a, b):
+def dist(a, b):
+    return ImageStat.Stat(ImageChops.difference(a, b)).mean[0]
+
+def threshold(a, b):
     # dark interfaces change little in absolute terms, so the threshold follows the brightness
     bright = (ImageStat.Stat(a).mean[0] + ImageStat.Stat(b).mean[0]) / 2
-    t = max(2.5, 9.0 * min(1.0, bright / 110))
-    return ImageStat.Stat(ImageChops.difference(a, b)).mean[0] > t
+    return max(2.2, 7.5 * min(1.0, bright / 110))
 
-def save_shot(im, dst, phone=False):
+def save_shot(im, dst, paper=False):
     im = im.convert('RGB')
-    if phone: im.thumbnail((520, 1130), Image.LANCZOS)
-    else: im.thumbnail((1440, 900), Image.LANCZOS)
-    im.save(dst, 'JPEG', quality=80, optimize=True, progressive=True)
+    im.thumbnail((760, 1130) if paper else (1600, 1000), Image.LANCZOS)
+    im.save(dst, 'JPEG', quality=82, optimize=True, progressive=True)
 
-def pick(slug, files, from_raw=True):
+def pick(slug, files, paper=False):
+    """Desktop screens only. Keeps the most varied frames (greedy farthest-first from the landing view), in capture order."""
     out = os.path.join(ROOT, slug, 'shots')
-    shutil.rmtree(out, ignore_errors=True); os.makedirs(out, exist_ok=True)
-    kept, sigs = [], {True: [], False: []}
+    cands = []
     for f in files:
         im = Image.open(f)
-        phone = '-phone' in os.path.basename(f) or im.height > im.width * 1.2
-        st = ImageStat.Stat(im.convert('L'))
-        if st.stddev[0] < 7: continue                       # blank / loading screen
-        s = sig(im)
-        if any(not differs(s, o) for o in sigs[phone]): continue  # near-duplicate (phones compared with phones)
-        if len(kept) >= MAX_SHOTS: break
-        name = f'{len(kept):02d}{"-phone" if phone else ""}.jpg'
-        save_shot(im, os.path.join(out, name), phone)
-        kept.append(f'/projects/{slug}/shots/{name}'); sigs[phone].append(s)
-    if kept: manifest[slug] = kept
+        if not paper and im.height > im.width: continue        # desktop only
+        if ImageStat.Stat(im.convert('L')).stddev[0] < 7: continue  # blank / loading screen
+        cands.append((f, sig(im)))
+    chosen = [0] if cands else []
+    while cands and len(chosen) < MAX_SHOTS:
+        best, bd = None, -1
+        for k, (_, s) in enumerate(cands):
+            if k in chosen: continue
+            d = min(dist(s, cands[c][1]) / threshold(s, cands[c][1]) for c in chosen)
+            if d > bd: best, bd = k, d
+        if best is None or bd < 1: break
+        chosen.append(best)
+    if not chosen: return []
+    shutil.rmtree(out, ignore_errors=True); os.makedirs(out, exist_ok=True)
+    kept = []
+    for k in sorted(chosen):
+        name = f'{len(kept):02d}{"-paper" if paper else ""}.jpg'
+        save_shot(Image.open(cands[k][0]), os.path.join(out, name), paper)
+        kept.append(f'/projects/{slug}/shots/{name}')
+    manifest[slug] = kept
     return kept
 
 # web apps captured by shots.mjs
@@ -50,20 +61,21 @@ only = sys.argv[1:]
 for raw in sorted(glob.glob(os.path.join('.shots-raw', '*'))):
     slug = os.path.basename(raw)
     if only and slug not in only: continue
-    files = sorted(glob.glob(os.path.join(raw, '*.jpg')))
-    files = [f for f in files if '-phone' not in f] + [f for f in files if '-phone' in f]  # phone view last
+    files = sorted(f for f in glob.glob(os.path.join(raw, '*.jpg')) if '-phone' not in f)
     kept = pick(slug, files)
     print(slug, len(kept))
 # projects not re-picked this run keep their gallery
 for k, v in prev.items():
-    if k not in manifest and (not only or k not in only): manifest[k] = v
+    if k not in manifest and (not only or k not in only):
+        v = [x for x in v if '-phone' not in x]   # desktop only
+        if v: manifest[k] = v
 
 # MakerPress: the paper activities it prints
 mp = sorted(glob.glob(os.path.join(CODE, 'MAKERPASS/docs/previews/*.png')))
-if mp: print('makerpress', len(pick('makerpress', mp)))
+if mp and (not only or 'makerpress' in only): print('makerpress', len(pick('makerpress', mp, paper=True)))
 # ORIXAS: the game's own concept art (level designs and the character line-up)
 ox = sorted(glob.glob(os.path.join(CODE, 'ORIXAS/design-reference/*-leveldesign.png'))) + glob.glob(os.path.join(CODE, 'ORIXAS/design-reference/characters-shot.png'))
-if ox: print('orixas', len(pick('orixas', ox)))
+if ox and (not only or 'orixas' in only): print('orixas', len(pick('orixas', ox)))
 
 # covers: keep existing ones; otherwise the first shot, otherwise a typographic card
 def card(slug, title, sub, accent, dst):

@@ -1,13 +1,24 @@
 import { about, getLang, onLang, t } from '../content/copy';
 import { smooth, clamp01 } from '../console/Experience';
 import { stickerHTML, type Placement } from './Stickers';
+import ASSETS from './assets.json';
 
 type Item = 'profile' | 'education' | 'career' | 'awards';
+type Layer = { src: string; shadow?: string; x: number; y: number; w: number; h: number };
 const L = (en: string, pt: string) => ({ en, pt });
 const easeIO = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
+const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Which jobs each object on the shelf holds. */
+/** The rendered objects (scripts/locker-assets): position and size in the 880 × 1280 inside. */
+const LAYERS = ASSETS.layers as Record<'interior' | 'books' | 'career' | 'medals', Layer>;
+/** Which object opens which part of the CV; the order is the hit-test order (front first). */
+const OBJECTS: [Item, keyof typeof LAYERS][] = [['awards', 'medals'], ['education', 'books'], ['career', 'career']];
+/** Knocks it takes to open the door. */
+const KNOCKS = 4;
+
+/** Which jobs each part of the career panel holds. */
 const EXP_GROUPS: Record<'expEdu' | 'expAd' | 'expWood', string[]> = {
   expEdu: ['Escola Lourenço Castanho', 'HIFA Educação', 'Sejunta Tecnologia', 'Escola Móbile'],
   expAd: ['NEXT Propaganda', 'Salsanova'],
@@ -17,101 +28,166 @@ const jobs = (g: keyof typeof EXP_GROUPS) => about.experience.filter((e) => EXP_
 
 // Stickers on the outside of the door (880 × 1280) and on its inside.
 const FRONT: Placement[] = [
-  ['mit', 96, 92, 196, -5], ['python', 330, 66, 138, 6], ['ai', 510, 96, 126, 9], ['classroom', 664, 84, 162, -4],
-  ['ps', 104, 800, 126, -8], ['disney', 258, 812, 196, 4], ['harvardx', 482, 784, 124, -6], ['csharp', 640, 796, 128, 7],
-  ['tinkercad', 332, 980, 118, -5], ['apple', 108, 990, 134, 5], ['arduino', 600, 982, 168, -4],
-  ['woodwork', 690, 1118, 130, 10], ['espm', 98, 1168, 168, -3],
+  ['mit', 92, 86, 226, -5], ['python', 352, 70, 146, 6], ['ai', 532, 96, 134, 9], ['ps', 692, 78, 134, -6],
+  ['disney', 104, 800, 276, -4], ['apple', 432, 808, 150, 6], ['arduino', 620, 784, 212, -4],
+  ['espm', 620, 1112, 204, -3],
 ];
 const BACK: Placement[] = [
-  ['ai', 70, 150, 150, -6], ['python', 270, 140, 150, 5], ['mit', 470, 170, 220, 3], ['ps', 700, 150, 140, 8],
-  ['harvardx', 80, 370, 150, 4], ['disney', 270, 390, 250, -4], ['csharp', 560, 370, 150, -7], ['classroom', 700, 390, 160, 5],
-  ['apple', 70, 600, 160, -5], ['tinkercad', 280, 610, 150, 6], ['arduino', 470, 600, 200, -3], ['woodwork', 700, 600, 150, 8],
-  ['espm', 300, 820, 220, 2],
+  ['ai', 80, 130, 150, -6], ['python', 290, 120, 150, 5], ['mit', 486, 150, 280, 3],
+  ['harvardx', 70, 360, 330, 4], ['csharp', 460, 350, 150, -7], ['ps', 650, 370, 150, 8],
+  ['disney', 80, 580, 330, -4], ['apple', 456, 586, 160, 6], ['arduino', 640, 570, 200, -3],
+  ['tinkercad', 170, 800, 150, 6], ['espm', 400, 812, 240, 2],
 ];
 
+// ---------- knock sound: a short metallic clank, synthesised ----------
+let ac: AudioContext | null = null;
+function clank(big: boolean) {
+  try {
+    ac = ac || new AudioContext();
+    if (ac.state === 'suspended') ac.resume();
+    const t0 = ac.currentTime;
+    const out = ac.createGain(); out.gain.value = big ? 0.42 : 0.28; out.connect(ac.destination);
+    const o = ac.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(big ? 120 : 150, t0); o.frequency.exponentialRampToValueAtTime(48, t0 + 0.2);
+    const og = ac.createGain(); og.gain.setValueAtTime(0.9, t0); og.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+    o.connect(og).connect(out); o.start(t0); o.stop(t0 + 0.3);
+    for (const [f, d, a] of [[310, 0.5, 0.22], [742, 0.36, 0.16], [1187, 0.28, 0.1], [1873, 0.2, 0.07], [2611, 0.14, 0.05]]) {
+      const p = ac.createOscillator(); p.type = 'triangle'; p.frequency.value = f * (big ? 0.86 : 1) * (0.98 + Math.random() * 0.04);
+      const g = ac.createGain(); g.gain.setValueAtTime(a, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d * (big ? 1.8 : 1));
+      p.connect(g).connect(out); p.start(t0); p.stop(t0 + d * 2);
+    }
+    const n = ac.createBufferSource(); const buf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.06), ac.sampleRate); const ch = buf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 3);
+    n.buffer = buf; const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 0.8;
+    n.connect(bp).connect(out); n.start(t0);
+  } catch { /* no audio: fine */ }
+}
+
+/** Arc segments of the knock ring (r 52 in a 120 box), one per knock. */
+const ringSeg = (i: number) => {
+  const a0 = ((-90 + i * 90 + 6) * Math.PI) / 180, a1 = ((-90 + (i + 1) * 90 - 6) * Math.PI) / 180;
+  const p = (a: number) => `${(60 + Math.cos(a) * 52).toFixed(2)} ${(60 + Math.sin(a) * 52).toFixed(2)}`;
+  return `M${p(a0)} A52 52 0 0 1 ${p(a1)}`;
+};
+
 /**
- * The school locker: closed, covered in stickers, with the title on the door.
- * Scrolling opens it and moves in close; every object inside opens part of the CV.
+ * The school locker, in a wall of lockers. Closed, it waits for knocks: four taps on the door, each a hit
+ * (shake, sparks, a clank, a ring filling around the padlock); the fourth breaks the lock and the door swings
+ * open, then the view moves in close. Inside, rendered objects open the CV: the poster and the chalk text
+ * (about), the books (education), the tablet on the toolbox (career) and the medals (awards, languages).
  */
 export class Locker {
   stage: HTMLElement;
   zoomEl!: HTMLElement;
   cab!: HTMLElement;
   door!: HTMLElement;
+  inside!: HTMLElement;
   panel!: HTMLElement;
+  modal!: HTMLElement;
+  ring!: HTMLElement;
+  fx!: HTMLElement;
+  padlock!: HTMLElement;
   focused: Item | null = null;
   focusBtn: HTMLElement | null = null;
+  hovered: Item | null = null;
   lightOn = true;
-  q = 0;
+  hits = 0;
+  unlocking = false;
+  openedAt = 0;
   opened = false;
-  openMax = 0;
   scrollAtFocus = 0;
   sClosed = 0.5;
   sOpen = 0.7;
   openShift = 0;
+  lastWiggle = 0;
+  alpha = new Map<Item, { data: Uint8ClampedArray; w: number; h: number; l: Layer }>();
 
   constructor(public section: HTMLElement, public openProject: (slug: string) => void, public goWorks: () => void) {
     this.stage = section.querySelector('.lk-stage') as HTMLElement;
     this.build();
+    this.loadAlpha();
     onLang(() => { const f = this.focused; this.build(); if (f) this.focus(f, null); });
     addEventListener('resize', () => this.layout());
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.focused) this.unfocus(); });
-    addEventListener('scroll', () => { if (this.focused && Math.abs(scrollY - this.scrollAtFocus) > 60) this.unfocus(); }, { passive: true });
-    const loop = () => { this.update(); requestAnimationFrame(loop); };
+        const loop = () => { this.update(); requestAnimationFrame(loop); };
     loop();
   }
 
   build() {
+    const isOpen = !!this.openedAt;
     this.stage.innerHTML = `
       <div class="lk-wall" aria-hidden="true"></div>
       <div class="lk-zoom">
         <div class="lk-cab">
-          ${this.rowHTML()}
-          <div class="lk-floorshadow" aria-hidden="true"></div>
+          ${this.wallHTML()}
           <div class="lk-frame" aria-hidden="true"><i class="hinge h1"></i><i class="hinge h2"></i><i class="hinge h3"></i></div>
           <div class="lk-inside ${this.lightOn ? 'lit' : ''}">
-            <div class="in-back" aria-hidden="true"></div>
-            <div class="in-side l" aria-hidden="true"></div><div class="in-side r" aria-hidden="true"></div>
-            <div class="in-top" aria-hidden="true"></div><div class="in-bottom" aria-hidden="true"></div>
-            <button class="lk-hit lk-lamp" data-act="lamp" aria-label="${t(L('Toggle the locker light', 'Ligar/desligar a luz do armário'))}"><span class="lamp-bar"></span></button>
-            <div class="lk-glow" aria-hidden="true"></div>
+            <img class="lk-bg" src="${LAYERS.interior.src}" alt="" width="880" height="1280" draggable="false">
+            <button class="lk-hit lk-lamp" data-act="lamp" aria-label="${t(L('Toggle the locker light', 'Ligar/desligar a luz do armário'))}"></button>
             ${this.posterHTML()}
             ${this.whoHTML()}
-            ${this.medalsHTML()}
-            ${this.booksHTML()}
-            ${this.careerHTML()}
+            ${this.objectsHTML()}
+            ${this.labelsHTML()}
             <div class="lk-shade" aria-hidden="true"></div>
           </div>
-          <div class="lk-door">
+          <div class="lk-door" style="${isOpen ? 'transform: rotateY(108deg)' : ''}">
             <div class="door-face door-front">${this.doorFrontHTML()}</div>
             <div class="door-face door-back">${this.doorBackHTML()}</div>
           </div>
         </div>
       </div>
-      <p class="lk-hint" aria-hidden="true">${t(L('Scroll, or tap the door', 'Role ou toque na porta'))}</p>
-      <div class="lk-panel" role="dialog" aria-modal="false" aria-labelledby="lk-panel-title" hidden></div>`;
+      <div class="lk-fx" aria-hidden="true"></div>
+      <div class="lk-ring${isOpen ? ' gone' : ''}" aria-hidden="true">
+        <svg viewBox="0 0 120 120">
+          <circle class="rg-glow" cx="60" cy="60" r="52"/>
+          ${[0, 1, 2, 3].map((i) => `<path class="rg-seg${i < this.hits ? ' on' : ''}" d="${ringSeg(i)}"/>`).join('')}
+        </svg>
+        <b class="rg-n">${KNOCKS - this.hits}</b>
+      </div>
+      <p class="lk-hint${isOpen ? ' gone' : ''}" aria-hidden="true"><i class="hint-tap"></i>${t(L('Knock on the door to open it', 'Bata na porta para abrir'))}</p>
+      <div class="lk-flash" aria-hidden="true"></div>
+      <div class="lk-modal" hidden>
+        <div class="lk-backdrop"></div>
+        <div class="lk-panel" role="dialog" aria-modal="true" aria-labelledby="lk-panel-title"></div>
+      </div>`;
     this.zoomEl = this.stage.querySelector('.lk-zoom') as HTMLElement;
     this.cab = this.stage.querySelector('.lk-cab') as HTMLElement;
     this.door = this.stage.querySelector('.lk-door') as HTMLElement;
+    this.inside = this.stage.querySelector('.lk-inside') as HTMLElement;
     this.panel = this.stage.querySelector('.lk-panel') as HTMLElement;
+    this.modal = this.stage.querySelector('.lk-modal') as HTMLElement;
+    this.modal.querySelector<HTMLElement>('.lk-backdrop')!.onclick = () => this.unfocus();
+    this.ring = this.stage.querySelector('.lk-ring') as HTMLElement;
+    this.fx = this.stage.querySelector('.lk-fx') as HTMLElement;
+    this.padlock = this.stage.querySelector('.padlock') as HTMLElement;
+    if (isOpen) this.padlock.style.visibility = 'hidden';
+    this.opened = false;
+    this.stage.classList.toggle('ajar', isOpen);
     this.stage.querySelectorAll<HTMLElement>('[data-item]').forEach((b) => {
-      b.tabIndex = this.opened ? 0 : -1;
-      b.addEventListener('click', (e) => { e.stopPropagation(); this.focused === b.dataset.item ? this.unfocus() : this.focus(b.dataset.item as Item, b); });
+      b.tabIndex = -1;
+      b.addEventListener('click', (e) => { e.stopPropagation(); this.toggle(b.dataset.item as Item, b); });
     });
+    // the rendered objects: hit-test their pixels, so overlapping boxes pick the object under the finger
+    this.inside.addEventListener('click', (e) => {
+      if (!this.opened) return;
+      const it = this.pick(e.clientX, e.clientY);
+      if (it) { e.stopPropagation(); this.toggle(it, this.stage.querySelector<HTMLElement>(`.lk-obj[data-item="${it}"]`)); }
+    });
+    this.inside.addEventListener('pointermove', (e) => this.hover(this.opened ? this.pick(e.clientX, e.clientY) : null));
+    this.inside.addEventListener('pointerleave', () => this.hover(null));
     this.stage.querySelector<HTMLElement>('[data-act="lamp"]')!.onclick = (e) => {
       e.stopPropagation();
       this.lightOn = !this.lightOn;
-      this.stage.querySelector('.lk-inside')!.classList.toggle('lit', this.lightOn);
+      this.inside.classList.toggle('lit', this.lightOn);
     };
     this.zoomEl.addEventListener('click', () => this.focused && this.unfocus());
-    // tapping the closed door opens it (scrolls to the open close-up)
+    // knocking: tap (or Enter) on the closed door
     const front = this.stage.querySelector<HTMLElement>('.door-front')!;
     front.setAttribute('role', 'button');
-    front.tabIndex = 0;
-    front.setAttribute('aria-label', t(L('Open the locker', 'Abrir o armário')));
-    const openIt = (e: Event) => { e.stopPropagation(); if (!this.opened) this.scrollToOpen(); };
-    front.addEventListener('click', openIt);
-    front.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openIt(e); } });
+    front.tabIndex = isOpen ? -1 : 0;
+    front.setAttribute('aria-label', t(L(`Knock on the locker door (${KNOCKS} knocks open it)`, `Bater na porta do armário (${KNOCKS} batidas abrem)`)));
+    front.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); this.knock(); });
+    front.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.knock(); } });
     this.layout();
   }
 
@@ -120,156 +196,69 @@ export class Locker {
     return `
     <button class="lk-hit lk-poster" data-item="profile" aria-label="${t(L('Poster: who is Leo', 'Pôster: quem é o Leo'))}">
       <span class="tape t1"></span><span class="tape t2"></span><span class="tape t3"></span><span class="tape t4"></span>
-      <img src="/img/leo-avatar.png" alt="${t(L('Pixel-art avatar of Leo', 'Avatar de Leo em pixel art'))}" width="560" height="560" draggable="false">
-      <svg class="chalk-doodle" viewBox="0 0 380 470" aria-hidden="true">
-        <ellipse cx="190" cy="34" rx="92" ry="17"/>
-        <path d="M70 70 l7 -15 l5 15 l15 4 l-15 5 l-5 15 l-5 -15 l-15 -5z"/>
-        <path d="M312 58 l5 -10 l4 10 l10 3 l-10 4 l-4 10 l-4 -10 l-10 -4z"/>
-      </svg>
-      <span class="poster-lvl">LV. 99 · ${t(L('MAKER EDUCATOR', 'EDUCADOR MAKER'))}</span>
+      <img src="/img/leo-poster.jpg" alt="${t(L('Pixel-art portrait of Leo', 'Retrato de Leo em pixel art'))}" width="720" height="788" draggable="false">
+      <span class="poster-chalk" aria-hidden="true">Leo<svg viewBox="0 0 120 20"><path d="M3 12 q40 -8 110 -2"/></svg></span>
     </button>`;
   }
+  /** "Quem é o Leo?" in big chalk under the poster, with an arrow up to it. */
   private whoHTML() {
     return `
-    <button class="lk-hit lk-who" data-item="profile" aria-label="${t(L('Who is Leo?', 'Quem é o Leo?'))}">
-      <b class="who-h">${t(L('Who is Leo?', 'Quem é o Leo?'))}</b>
-      <svg class="who-u" viewBox="0 0 340 22" aria-hidden="true"><path d="M4 14 q80 -12 170 -4 t162 -2"/></svg>
-      <span class="who-p">${t(L('Teacher, designer and maker in São Paulo. I build the tools my students learn with.', 'Professor, designer e maker em São Paulo. Construo as ferramentas com que meus estudantes aprendem.'))}</span>
-      <span class="who-p"><em>${t(L('I’m here to', 'Estou aqui para'))}</em> ${t(L('give teachers authorship over their technology, and students a reason to take things apart.', 'devolver ao professor a autoria da tecnologia, e dar ao estudante um motivo para desmontar as coisas.'))}</span>
+    <button class="lk-hit lk-who" data-item="profile" aria-label="${t(L('Who is Leo? About me', 'Quem é o Leo? Sobre mim'))}">
+      <b class="who-title">${t(L('Who is Leo?', 'Quem é o Leo?'))}</b>
+      <svg class="who-u" viewBox="0 0 400 24" aria-hidden="true"><path d="M6 16 q110 -14 220 -6 t170 -4"/></svg>
+      <svg class="who-arrow" viewBox="0 0 60 80" aria-hidden="true"><path d="M30 76 C14 54 14 30 30 6 M30 6 l-12 12 M30 6 l10 14"/></svg>
     </button>`;
   }
-  private medalsHTML() {
-    const medal = (cx: number, top: string, mid: string, bot: string, metal: 'gold' | 'silver', ribbon: [string, string], rot: number) => `
-      <g transform="rotate(${rot} ${cx} 0)">
-        <path d="M${cx - 24} 0 L${cx - 8} 118 L${cx + 8} 118 L${cx + 24} 0Z" fill="${ribbon[0]}"/>
-        <path d="M${cx - 8} 0 L${cx - 2} 118 L${cx + 2} 118 L${cx + 8} 0Z" fill="${ribbon[1]}"/>
-        <rect x="${cx - 12}" y="112" width="24" height="12" rx="3" fill="url(#m-${metal}-r)"/>
-        <circle cx="${cx}" cy="170" r="46" fill="url(#m-${metal})"/>
-        <circle cx="${cx}" cy="170" r="36" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/>
-        <circle cx="${cx}" cy="170" r="39" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.5"/>
-        <text x="${cx}" y="157" text-anchor="middle" font-size="10" font-weight="800" letter-spacing="1.5" fill="rgba(60,40,10,.75)">${top}</text>
-        <text x="${cx}" y="182" text-anchor="middle" font-size="25" font-weight="800" fill="rgba(60,40,10,.85)">${mid}</text>
-        <text x="${cx}" y="198" text-anchor="middle" font-size="9" font-weight="800" letter-spacing="1.4" fill="rgba(60,40,10,.7)">${bot}</text>
-      </g>`;
-    const pin = (x: number, y: number, code: string, lvl: string, c1: string, c2: string) => `
-      <g transform="translate(${x} ${y})">
-        <ellipse cx="2" cy="5" rx="30" ry="30" fill="rgba(0,0,0,.28)"/>
-        <circle r="30" fill="url(#pin-rim)"/><circle r="25" fill="${c1}"/>
-        <path d="M-25 0 a25 25 0 0 0 50 0z" fill="${c2}"/>
-        <text y="2" text-anchor="middle" font-size="17" font-weight="900" fill="#fff" letter-spacing=".5">${code}</text>
-        <text y="16" text-anchor="middle" font-size="7.5" font-weight="800" fill="#fff" letter-spacing=".8" opacity=".95">${lvl}</text>
-        <ellipse cx="-9" cy="-13" rx="10" ry="5" fill="#fff" opacity=".35" transform="rotate(-25)"/>
-      </g>`;
-    return `
-    <svg class="lk-defs" width="0" height="0" aria-hidden="true"><defs>
-      <radialGradient id="m-gold" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3b8"/><stop offset=".35" stop-color="#e6c25a"/><stop offset=".8" stop-color="#b08a2a"/><stop offset="1" stop-color="#7d5f17"/></radialGradient>
-      <linearGradient id="m-gold-r"><stop offset="0" stop-color="#8a6a1e"/><stop offset=".5" stop-color="#f1d679"/><stop offset="1" stop-color="#8a6a1e"/></linearGradient>
-      <radialGradient id="m-silver" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#d4d8de"/><stop offset=".8" stop-color="#9aa1ab"/><stop offset="1" stop-color="#6e7580"/></radialGradient>
-      <linearGradient id="m-silver-r"><stop offset="0" stop-color="#6e7580"/><stop offset=".5" stop-color="#eef1f4"/><stop offset="1" stop-color="#6e7580"/></linearGradient>
-      <linearGradient id="pin-rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6d0"/><stop offset=".5" stop-color="#c9a547"/><stop offset="1" stop-color="#7d5f17"/></linearGradient>
-      <linearGradient id="felt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a3f8f"/><stop offset="1" stop-color="#3f2a68"/></linearGradient>
-    </defs></svg>
-    <span class="lk-hook" aria-hidden="true"></span>
-    <button class="lk-hit lk-medals" data-item="awards" aria-label="${t(L('Medals and pins: awards and languages', 'Medalhas e broches: prêmios e idiomas'))}">
-      <svg viewBox="0 0 240 250" aria-hidden="true">
-        ${medal(70, 'CASACOR', '3º', '2013', 'gold', ['#1d4b8c', '#c6ff1e'], 4)}
-        ${medal(166, 'DISNEY', 'WDI', '2015', 'silver', ['#0E2A6B', '#e9eefc'], -5)}
-        <g transform="translate(0 0) scale(.62)">
-          ${pin(112, 96, 'PT', t(L('NATIVE', 'NATIVO')), '#1f8a4c', '#f2c230')}
-          ${pin(268, 104, 'EN', 'C2', '#22407a', '#c8283b')}
-          ${pin(190, 170, 'ES', 'B1+', '#c8283b', '#f2c230')}
-        </g>
-      </svg>
-    </button>
-    <span class="chalk-label cl-awards" aria-hidden="true">${t(L('awards & languages', 'prêmios & idiomas'))}</span>`;
-  }
-  /** Education, certificates and licences: one stack of books under the poster. */
-  private booksHTML() {
-    const certs: [string, string, string][] = [
-      ['CAMBRIDGE · C2', '#1d4b8c', '#f2e9d0'], ['APPLE TEACHER', '#f2f2f4', '#2a2a2e'], ['MIT · DESIGN & MFG', '#A31F34', '#fff'],
-      ['IDEO · DESIGN THINKING', '#2a2a2e', '#c6ff1e'], ['HARVARDX · GAMIFICATION', '#7a1424', '#f2e9d0'], ['MIT · DATA SCIENCE', '#d9b44a', '#3a2a0a'], ['CEDAC · MECÂNICA', '#14837a', '#fff'],
-    ];
-    return `
-    <span class="chalk-label cl-books" aria-hidden="true">${t(L('education & certificates', 'formação & certificados'))} ↓</span>
-    <button class="lk-hit lk-books" data-item="education" aria-label="${t(L('Books: education, certificates and licences', 'Livros: formação acadêmica, certificados e licenças'))}">
-      <span class="book bk1"><i>${t(L('PEDAGOGY', 'PEDAGOGIA'))}</i></span>
-      <span class="book bk2"><i>${t(L('GRAPHIC DESIGN', 'DESIGN GRÁFICO'))}</i></span>
-      <span class="book bk3"><i>MIAMI UNIVERSITY</i></span>
-      <span class="bookend"></span>
-      <span class="certs">${certs.map(([n, bg, fg], i) => `<span class="cert" style="--bg:${bg};--fg:${fg};--i:${i}">${n}</span>`).join('')}</span>
-      <svg class="cap" viewBox="0 0 160 90" aria-hidden="true">
-        <path d="M44 40 v26 q36 18 72 0 v-26z" fill="#1d1a24"/><path d="M80 10 l76 26 l-76 26 l-76 -26z" fill="#2a2633"/><path d="M80 14 l66 22 l-66 22 l-66 -22z" fill="#36313f"/>
-        <path d="M130 40 v30" stroke="#c6ff1e" stroke-width="3"/><circle cx="130" cy="74" r="5" fill="#c6ff1e"/><circle cx="80" cy="36" r="4" fill="#1d1a24"/>
-      </svg>
-    </button>`;
-  }
-  /** Career: the iPad, the headphones and the toolbox open the whole work history. */
-  private careerHTML() {
-    return `
-    <span class="chalk-label cl-career" aria-hidden="true">${t(L('career', 'carreira'))} ↓</span>
-    <button class="lk-hit lk-career" data-item="career" aria-label="${t(L('iPad, headphones and toolbox: career', 'iPad, fone de ouvido e caixa de ferramentas: carreira'))}">
-      <span class="lk-ipad">
-        <span class="ipad-screen">
-          <span class="ip-bar"><i>9:41</i><i>LM-OS</i></span>
-          <span class="ip-k">${t(L('Career', 'Carreira'))}</span>
-          ${about.experience.slice(0, 5).map((e) => `<span class="ip-row"><i>${t(e.when).match(/\d{4}/)?.[0] ?? ''}</i>${e.org}</span>`).join('')}
-          <span class="ip-dock"><i></i><i></i><i></i><i></i></span>
-        </span>
-        <span class="ipad-cam"></span>
-      </span>
-      <svg class="lk-phones" viewBox="0 0 260 170" aria-hidden="true">
-        <defs>
-          <linearGradient id="hp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f2fa"/><stop offset="1" stop-color="#a59dc6"/></linearGradient>
-          <radialGradient id="cushion" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#5b5470"/><stop offset="1" stop-color="#221e2c"/></radialGradient>
-        </defs>
-        <path d="M40 112 C40 30 220 30 220 112" fill="none" stroke="url(#hp)" stroke-width="16" stroke-linecap="round"/>
-        <path d="M48 104 C52 44 208 44 212 104" fill="none" stroke="#5b5470" stroke-width="5"/>
-        <path d="M58 70 C80 44 120 38 150 40" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="3" stroke-linecap="round"/>
-        <rect x="16" y="92" width="54" height="68" rx="22" fill="#e9e6f2"/><rect x="24" y="98" width="40" height="56" rx="17" fill="url(#cushion)"/><rect x="16" y="120" width="54" height="5" fill="#c6ff1e" opacity=".85"/>
-        <rect x="190" y="92" width="54" height="68" rx="22" fill="#e9e6f2"/><rect x="196" y="98" width="40" height="56" rx="17" fill="url(#cushion)"/><rect x="190" y="120" width="54" height="5" fill="#c6ff1e" opacity=".85"/>
-      </svg>
-      <svg class="lk-toolbox" viewBox="0 0 320 190" aria-hidden="true">
-        <defs>
-          <linearGradient id="tb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f06a46"/><stop offset=".5" stop-color="#d9482a"/><stop offset="1" stop-color="#9e2f1a"/></linearGradient>
-          <linearGradient id="tbl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a62"/><stop offset="1" stop-color="#d04324"/></linearGradient>
-          <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3f5f7"/><stop offset=".5" stop-color="#9aa1ab"/><stop offset="1" stop-color="#5d636d"/></linearGradient>
-        </defs>
-        <ellipse cx="160" cy="184" rx="150" ry="7" fill="rgba(0,0,0,.4)"/>
-        <path d="M112 44 v-24 q0 -8 8 -8 h80 q8 0 8 8 v24" fill="none" stroke="url(#steel)" stroke-width="11"/>
-        <rect x="104" y="36" width="16" height="14" rx="3" fill="#2a2a2e"/><rect x="200" y="36" width="16" height="14" rx="3" fill="#2a2a2e"/>
-        <rect x="8" y="46" width="304" height="134" rx="8" fill="url(#tb)"/>
-        <path d="M8 54 q0 -8 8 -8 h288 q8 0 8 8 v28 h-304z" fill="url(#tbl)"/>
-        <path d="M8 82 h304" stroke="#7c2312" stroke-width="3"/><path d="M8 85 h304" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/>
-        <rect x="40" y="74" width="34" height="22" rx="3" fill="url(#steel)"/><rect x="246" y="74" width="34" height="22" rx="3" fill="url(#steel)"/>
-        <rect x="122" y="116" width="76" height="30" rx="3" fill="#f2efe6"/><text x="160" y="136" text-anchor="middle" font-size="12" font-weight="800" letter-spacing="1.5" fill="#7c2312">MAKE</text>
-        <path d="M30 60 h120" stroke="rgba(255,255,255,.35)" stroke-width="3" stroke-linecap="round"/>
-      </svg>
-    </button>`;
-  }
-  /** Neighbouring lockers in the corridor: plain doors with a little wear. */
-  private rowHTML() {
-    const tag = (k: number) => {
-      const extras = [
-        '<span class="nb-stk" style="left:520px;top:420px;--r:8deg;background:#f2c94c">★</span>',
-        '<span class="nb-stk round" style="left:200px;top:300px;--r:-10deg;background:#7bd389">☺</span>',
-        '<span class="nb-stk" style="left:600px;top:760px;--r:-6deg;background:#f6f1e6;color:#5b3f93">A+</span>',
-        '',
-        '<span class="nb-stk round" style="left:420px;top:540px;--r:12deg;background:#ff8fab">♥</span>',
-        '<span class="nb-stk" style="left:260px;top:880px;--r:4deg;background:#31A8FF">⚡</span>',
-      ];
-      return extras[(k + 3 + (k > 0 ? -1 : 0)) % extras.length];
+  /** The rendered objects, as buttons the size of their layer (keyboard); pointer hits go through pick(). */
+  private objectsHTML() {
+    const label: Record<Item, string> = {
+      profile: '',
+      education: t(L('Books: education, certificates and licences', 'Livros: formação acadêmica, certificados e licenças')),
+      career: t(L('Tablet and toolbox: career', 'Tablet e caixa de ferramentas: carreira')),
+      awards: t(L('Medals and pins: awards and languages', 'Medalhas e broches: prêmios e idiomas')),
     };
-    return [-3, -2, -1, 1, 2, 3].map((k) => `
-      <div class="lk-nb" style="left:${k * 1000}px;--tint:${(k * 7) % 11}deg" aria-hidden="true">
+    // drawn back to front: medals, toolbox and tablet, books
+    return (['awards', 'career', 'education'] as Item[]).map((it) => {
+      const l = LAYERS[OBJECTS.find((o) => o[0] === it)![1]];
+      return `<button class="lk-hit lk-obj" data-item="${it}" aria-label="${label[it]}" style="left:${l.x}px;top:${l.y}px;width:${l.w}px;height:${l.h}px">
+        ${l.shadow ? `<img class="obj-shadow" src="${l.shadow}" alt="" width="${l.w}" height="${l.h}" draggable="false">` : ''}<img class="obj-art" src="${l.src}" alt="" width="${l.w}" height="${l.h}" draggable="false"></button>`;
+    }).join('');
+  }
+  /** Label-maker tape under each object, with a tap mark: what it opens, in big letters. */
+  private labelsHTML() {
+    const tape = (it: Item, cls: string, text: string) => `<button class="lk-hit dymo ${cls}" data-item="${it}" tabindex="-1" aria-hidden="true"><i class="tap"></i>${text}</button>`;
+    return `
+      ${tape('profile', 'd-poster', t(L('ABOUT ME', 'SOBRE MIM')))}
+      ${tape('awards', 'd-awards', t(L('AWARDS & LANGUAGES', 'PRÊMIOS & IDIOMAS')))}
+      ${tape('education', 'd-books', t(L('EDUCATION & CERTIFICATES', 'FORMAÇÃO & CERTIFICADOS')))}
+      ${tape('career', 'd-career', t(L('CAREER', 'CARREIRA')))}
+      <span class="lk-ping p-poster" aria-hidden="true"></span><span class="lk-ping p-awards" aria-hidden="true"></span>
+      <span class="lk-ping p-books" aria-hidden="true"></span><span class="lk-ping p-career" aria-hidden="true"></span>`;
+  }
+  /** The wall: rows of plain lockers above, below and on both sides of mine. */
+  private wallHTML() {
+    const extras = ['★', '☺', 'A+', '♥', '⚡', '✿', '7', '?'];
+    const colors = ['#f2c94c', '#7bd389', '#f6f1e6', '#ff8fab', '#31A8FF', '#c6ff1e', '#ffb15c', '#b9a7ff'];
+    let html = '', n = 0;
+    for (const r of [-1, 0, 1]) for (const k of [-3, -2, -1, 0, 1, 2, 3]) {
+      if (r === 0 && k === 0) continue;
+      n++;
+      const stk = (n * 5) % 3 === 0
+        ? `<span class="nb-stk${n % 2 ? ' round' : ''}" style="left:${200 + ((n * 137) % 420)}px;top:${380 + ((n * 211) % 520)}px;--r:${((n * 37) % 24) - 12}deg;background:${colors[n % colors.length]}">${extras[n % extras.length]}</span>`
+        : '';
+      html += `
+      <div class="lk-nb" style="left:${k * 1000}px;top:${r * 1400}px;--tint:${(k * 7 + r * 5) % 11}deg;--dim:${r === 0 ? 0.92 : 0.84}" aria-hidden="true">
         <div class="nb-door">
           <span class="door-panel"></span>
-          <span class="nb-plate">${String(8 + k).padStart(2, '0')}</span>
+          <span class="nb-plate">${String(r * 20 + 28 + k).padStart(2, '0')}</span>
           <span class="louvers top"><i></i><i></i><i></i></span>
           <span class="louvers"><i></i><i></i><i></i></span>
           <span class="latch"><i class="latch-bar"></i></span>
-          ${tag(k)}
+          ${stk}
         </div>
-      </div>`).join('');
+      </div>`;
+    }
+    return html;
   }
 
   // ---------- door ----------
@@ -289,7 +278,7 @@ export class Locker {
       <span class="door-panel" aria-hidden="true"></span>
       <span class="wear" aria-hidden="true"></span>
       ${this.titleHTML()}
-      ${FRONT.map((p) => stickerHTML(p, 'f')).join('')}
+      ${FRONT.map((p) => stickerHTML(p)).join('')}
       <span class="louvers" aria-hidden="true"><i></i><i></i><i></i></span>
       <span class="latch" aria-hidden="true"><i class="latch-bar"></i>
         <svg class="padlock" viewBox="0 0 90 130">
@@ -297,26 +286,148 @@ export class Locker {
             <linearGradient id="pl-b" x1="0" x2="1"><stop offset="0" stop-color="#8a6420"/><stop offset=".35" stop-color="#f3d27a"/><stop offset=".6" stop-color="#c79a3a"/><stop offset="1" stop-color="#6e4e14"/></linearGradient>
             <linearGradient id="pl-s" x1="0" x2="1"><stop offset="0" stop-color="#6d737c"/><stop offset=".4" stop-color="#f4f6f8"/><stop offset="1" stop-color="#5c626b"/></linearGradient>
           </defs>
-          <path d="M24 62 V34 a21 21 0 0 1 42 0 V62" fill="none" stroke="url(#pl-s)" stroke-width="10"/>
+          <path class="shackle" d="M24 62 V34 a21 21 0 0 1 42 0 V62" fill="none" stroke="url(#pl-s)" stroke-width="10"/>
           <rect x="8" y="58" width="74" height="66" rx="10" fill="url(#pl-b)"/>
           <rect x="8" y="58" width="74" height="10" rx="5" fill="rgba(255,255,255,.25)"/>
           <circle cx="45" cy="88" r="7" fill="#3b2a0a"/><rect x="42.5" y="90" width="5" height="16" rx="2" fill="#3b2a0a"/>
         </svg>
       </span>
-      <span class="vent-shadow" aria-hidden="true"></span>`;
+      <span class="dents" aria-hidden="true"></span>`;
   }
   private doorBackHTML() {
     return `
       <span class="door-panel" aria-hidden="true"></span>
       <span class="wear" aria-hidden="true"></span>
-      ${BACK.map((p) => stickerHTML(p, 'b')).join('')}
+      ${BACK.map((p) => stickerHTML(p)).join('')}
       <span class="louvers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>`;
+  }
+
+  // ---------- knocking ----------
+  /** Centre of the padlock on screen, relative to the stage. */
+  private lockPoint() {
+    const s = this.stage.getBoundingClientRect(), r = this.padlock.getBoundingClientRect();
+    return { x: r.left + r.width / 2 - s.left, y: r.top + r.height * 0.6 - s.top };
+  }
+  knock() {
+    if (this.openedAt || this.unlocking) return;
+    this.hits = Math.min(KNOCKS, this.hits + 1);
+    const last = this.hits >= KNOCKS;
+    clank(last);
+    navigator.vibrate?.(last ? [30, 40, 60] : 25);
+    this.ring.querySelectorAll('.rg-seg').forEach((s, i) => s.classList.toggle('on', i < this.hits));
+    (this.ring.querySelector('.rg-n') as HTMLElement).textContent = String(KNOCKS - this.hits);
+    this.ring.animate([{ transform: 'translate(-50%, -50%) scale(1.22)' }, { transform: 'translate(-50%, -50%) scale(1)' }], { duration: 420, easing: 'cubic-bezier(.2,1.6,.4,1)' });
+    // a dent where it was hit
+    const dents = this.stage.querySelector('.dents') as HTMLElement;
+    dents.insertAdjacentHTML('beforeend', `<i style="left:${380 + Math.random() * 160}px;top:${560 + Math.random() * 160}px"></i>`);
+    if (!reduced) {
+      const k = 0.6 + this.hits * 0.25;
+      this.door.animate([
+        { transform: 'rotateY(0deg) translateZ(0)' }, { transform: `rotateY(${(3.2 * k).toFixed(2)}deg) translateZ(-10px)`, offset: 0.18 },
+        { transform: `rotateY(${(-1.4 * k).toFixed(2)}deg) translateZ(3px)`, offset: 0.45 }, { transform: `rotateY(${(0.6 * k).toFixed(2)}deg)`, offset: 0.7 }, { transform: 'rotateY(0deg)' },
+      ], { duration: 420, easing: 'linear' });
+      const a = 7 * k;
+      this.zoomEl.animate([
+        { transform: 'translate(0,0)' }, { transform: `translate(${a}px, ${-a * 0.6}px)` }, { transform: `translate(${-a * 0.8}px, ${a * 0.5}px)` },
+        { transform: `translate(${a * 0.4}px, ${a * 0.3}px)` }, { transform: 'translate(0,0)' },
+      ], { duration: 300, easing: 'ease-out' });
+      const flash = this.stage.querySelector('.lk-flash') as HTMLElement;
+      flash.animate([{ opacity: last ? 0.5 : 0.22 }, { opacity: 0 }], { duration: last ? 420 : 200, easing: 'ease-out' });
+      this.burst(last);
+    }
+    if (last) this.unlock();
+  }
+  /** Sparks from the lock, a shock ring, dust shaken off the top of the door. */
+  private burst(big: boolean) {
+    const { x, y } = this.lockPoint();
+    const add = (cls: string, css: string) => { const e = document.createElement('i'); e.className = cls; e.style.cssText = css; this.fx.appendChild(e); return e; };
+    const shock = add('shock', `left:${x}px;top:${y}px`);
+    shock.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 1 }, { transform: `translate(-50%,-50%) scale(${big ? 4 : 2.4})`, opacity: 0 }], { duration: big ? 700 : 480, easing: 'cubic-bezier(.1,.7,.3,1)' }).onfinish = () => shock.remove();
+    const n = big ? 34 : 14;
+    for (let i = 0; i < n; i++) {
+      const ang = Math.random() * Math.PI * 2, d = (big ? 110 : 60) + Math.random() * (big ? 200 : 90);
+      const col = ['#c6ff1e', '#ffffff', '#ffe27a'][i % 3];
+      const sp = add('spark', `left:${x}px;top:${y}px;background:${col};box-shadow:0 0 8px ${col}`);
+      const dx = Math.cos(ang) * d, dy = Math.sin(ang) * d;
+      sp.animate([
+        { transform: `translate(-50%,-50%) rotate(${ang}rad) scaleX(2.4)`, opacity: 1 },
+        { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy + 40}px)) rotate(${ang}rad) scaleX(.3)`, opacity: 0 },
+      ], { duration: 420 + Math.random() * 380, easing: 'cubic-bezier(.15,.7,.4,1)' }).onfinish = () => sp.remove();
+    }
+    const dr = this.door.getBoundingClientRect(), s = this.stage.getBoundingClientRect();
+    for (let i = 0; i < (big ? 12 : 6); i++) {
+      const px = dr.left - s.left + Math.random() * dr.width, py = dr.top - s.top + 4;
+      const du = add('dust', `left:${px}px;top:${py}px;--sz:${4 + Math.random() * 7}px`);
+      du.animate([{ transform: 'translate(0,0)', opacity: 0.9 }, { transform: `translate(${(Math.random() - 0.5) * 50}px, ${60 + Math.random() * 120}px)`, opacity: 0 }], { duration: 900 + Math.random() * 700, easing: 'ease-in' }).onfinish = () => du.remove();
+    }
+  }
+  /** Fourth knock: the shackle pops, the padlock drops, the door swings open, then the view moves in. */
+  private unlock() {
+    this.unlocking = true;
+    const shackle = this.padlock.querySelector('.shackle') as SVGElement;
+    shackle.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-14px)' }], { duration: 160, fill: 'forwards', easing: 'ease-out' });
+    this.padlock.animate([
+      { transform: 'rotate(-4deg) translate(0,0)', opacity: 1 },
+      { transform: 'rotate(-30deg) translate(-10px,-30px)', opacity: 1, offset: 0.2 },
+      { transform: 'rotate(70deg) translate(40px, 900px)', opacity: 0 },
+    ], { duration: reduced ? 1 : 1000, delay: 120, easing: 'cubic-bezier(.4,0,.8,.6)', fill: 'forwards' });
+    this.ring.classList.add('gone');
+    this.stage.querySelector('.lk-hint')?.classList.add('gone');
+    setTimeout(() => {
+      const end = 'rotateY(108deg)';
+      this.door.animate([
+        { transform: 'rotateY(0deg)' }, { transform: 'rotateY(124deg)', offset: 0.5 }, { transform: 'rotateY(101deg)', offset: 0.75 }, { transform: 'rotateY(110deg)', offset: 0.9 }, { transform: end },
+      ], { duration: reduced ? 1 : 1300, easing: 'cubic-bezier(.3,.6,.3,1)' });
+      this.door.style.transform = end;
+      this.openedAt = performance.now();
+      this.unlocking = false;
+      this.stage.classList.add('ajar');
+      (this.stage.querySelector('.door-front') as HTMLElement).tabIndex = -1;
+      this.padlock.style.visibility = 'hidden';
+    }, reduced ? 0 : 380);
+  }
+
+  // ---------- picking the rendered objects ----------
+  private loadAlpha() {
+    for (const [it, key] of OBJECTS) {
+      const l = LAYERS[key];
+      const im = new Image();
+      im.onload = () => {
+        const w = Math.round(l.w / 2), h = Math.round(l.h / 2);
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        const g = c.getContext('2d', { willReadFrequently: true })!;
+        g.drawImage(im, 0, 0, w, h);
+        this.alpha.set(it, { data: g.getImageData(0, 0, w, h).data, w, h, l });
+      };
+      im.src = l.src;
+    }
+  }
+  /** Which rendered object is under a screen point (alpha > threshold, shadows excluded). */
+  private pick(cx: number, cy: number): Item | null {
+    const r = this.inside.getBoundingClientRect();
+    const x = ((cx - r.left) / r.width) * 880, y = ((cy - r.top) / r.height) * 1280;
+    for (const [it] of OBJECTS) {
+      const a = this.alpha.get(it);
+      if (!a) continue;
+      const u = Math.floor(((x - a.l.x) / a.l.w) * a.w), v = Math.floor(((y - a.l.y) / a.l.h) * a.h);
+      if (u < 0 || v < 0 || u >= a.w || v >= a.h) continue;
+      const i = (v * a.w + u) * 4;
+      if (a.data[i + 3] > 60) return it;
+    }
+    return null;
+  }
+  private hover(it: Item | null) {
+    if (it === this.hovered) return;
+    this.hovered = it;
+    this.inside.classList.toggle('pointing', !!it);
+    this.stage.querySelectorAll<HTMLElement>('.lk-obj').forEach((b) => b.classList.toggle('hover', b.dataset.item === it));
   }
 
   // ---------- panel content ----------
   private panelHTML(item: Item) {
     const lang = getLang();
-    const close = `<button type="button" class="lk-close" aria-label="${lang === 'pt' ? 'Fechar' : 'Close'}">✕</button>`;
+    const close = '';
+    void lang;
     const h = (k: string, title: string) => `<p class="kicker">${k}</p><h3 id="lk-panel-title">${title}</h3>`;
     const timeline = (list: typeof about.experience) =>
       `<ol class="timeline">${list.map((e) => `<li><span class="when">${t(e.when)}</span><b>${e.org}</b><span class="role">${t(e.role)}</span><p>${t(e.text)}</p></li>`).join('')}</ol>`;
@@ -326,7 +437,7 @@ export class Locker {
           <p class="lead">${t(about.title)}</p>
           <p class="fields">${t(about.fields)}</p>
           <p>${t(about.profile)}</p>
-          <p><b>${t(L('I’m here to', 'Estou aqui para'))}</b> ${t(L('give teachers authorship over their technology, and students a reason to take things apart.', 'devolver ao professor a autoria da tecnologia, e dar ao estudante um motivo para desmontar as coisas.'))}</p>
+          <p class="here"><b>${t(L('I’m here to', 'Estou aqui para'))}</b> ${t(L('give teachers authorship over their technology, and students a reason to take things apart.', 'devolver ao professor a autoria da tecnologia, e dar ao estudante um motivo para desmontar as coisas.'))}</p>
           <p class="fields">${t(L('Research', 'Pesquisa'))}</p>
           <p>${t(about.research)}</p>
           <p class="fields">${t(L('Skills', 'Competências'))}</p>
@@ -356,49 +467,39 @@ export class Locker {
     }
   }
 
+  private toggle(item: Item, btn: HTMLElement | null) {
+    if (!this.opened) return;
+    this.focused === item ? this.unfocus() : this.focus(item, btn);
+  }
+  /** Opens the CV part as a pop-up over the locker; nothing behind it moves. */
   focus(item: Item, btn: HTMLElement | null) {
+    const pt = getLang() === 'pt';
     this.focused = item;
     this.scrollAtFocus = scrollY;
     this.focusBtn = btn || this.focusBtn;
-    this.panel.hidden = false;
-    this.panel.innerHTML = this.panelHTML(item);
-    this.panel.querySelector<HTMLElement>('.lk-close')!.onclick = () => this.unfocus();
+    this.panel.dataset.item = item;
+    this.panel.innerHTML = `
+      <button type="button" class="lk-close" aria-label="${pt ? 'Fechar' : 'Close'}">✕</button>
+      <div class="lkp-body" data-lenis-prevent>${this.panelHTML(item)}</div>
+      <div class="lkp-foot"><button type="button" class="lk-done">${pt ? 'Fechar' : 'Close'}</button></div>`;
+    this.modal.hidden = false;
+    this.panel.querySelectorAll<HTMLElement>('.lk-close, .lk-done').forEach((b) => (b.onclick = () => this.unfocus()));
     this.panel.querySelectorAll<HTMLElement>('[data-open]').forEach((b) => (b.onclick = () => this.openProject(b.dataset.open!)));
     this.panel.querySelector<HTMLElement>('[data-works]')?.addEventListener('click', () => { this.unfocus(); this.goWorks(); });
     this.stage.classList.add('focused');
     this.stage.querySelectorAll('[data-item]').forEach((b) => b.classList.toggle('on', (b as HTMLElement).dataset.item === item));
-    // zoom toward the object, leaving room for the panel
-    const target = this.focusBtn;
-    if (target) {
-      this.zoomEl.style.transform = '';
-      const zr = this.zoomEl.getBoundingClientRect();
-      const r = target.getBoundingClientRect();
-      const cx = r.left + r.width / 2 - zr.left, cy = r.top + r.height / 2 - zr.top;
-      const mobile = innerWidth < 760;
-      const Z = Math.min(1.8, Math.max(1.1, (innerHeight * (mobile ? 0.3 : 0.46)) / Math.max(60, r.height)));
-      const tx = (mobile ? innerWidth * 0.5 : innerWidth * 0.32) - (zr.left + cx);
-      const ty = (mobile ? innerHeight * 0.24 : innerHeight * 0.5) - (zr.top + cy);
-      this.zoomEl.style.transformOrigin = `${cx}px ${cy}px`;
-      this.zoomEl.style.transform = `translate(${tx}px, ${ty}px) scale(${Z})`;
-    }
+    (window as any).__lenis?.stop();
     requestAnimationFrame(() => this.panel.querySelector<HTMLElement>('.lk-close')?.focus({ preventScroll: true }));
   }
   unfocus() {
+    if (!this.focused) return;
     this.focused = null;
-    this.panel.hidden = true;
+    this.modal.hidden = true;
     this.stage.classList.remove('focused');
-    this.zoomEl.style.transform = '';
     this.stage.querySelectorAll('[data-item]').forEach((b) => b.classList.remove('on'));
+    (window as any).__lenis?.start();
     this.focusBtn?.focus({ preventScroll: true });
     this.focusBtn = null;
-  }
-
-  scrollToOpen() {
-    const r = this.section.getBoundingClientRect();
-    const y = r.top + scrollY + (r.height - innerHeight) * 0.42;
-    const lenis = (window as any).__lenis;
-    if (lenis) lenis.scrollTo(y, { duration: 1.6 });
-    else scrollTo({ top: y, behavior: 'smooth' });
   }
 
   /** Scales for the closed locker and for the close-up of the open one. */
@@ -406,48 +507,52 @@ export class Locker {
     const w = innerWidth, h = innerHeight;
     const mobile = w < 760;
     if (mobile) {
-      this.sClosed = Math.min((h * 0.78) / 1400, (w * 0.88) / 1000);
+      this.sClosed = Math.min((h * 0.7) / 1400, (w * 0.84) / 1000);
       this.sOpen = (w * 1.04) / 880; // the inside fills the width; the door swings off screen
       this.openShift = 0;
     } else {
-      this.sClosed = Math.min((h * 0.86) / 1400, (w * 0.55) / 1000);
+      this.sClosed = Math.min((h * 0.8) / 1400, (w * 0.55) / 1000);
       // the inside fills the height; the open door stays in view on the right
       this.sOpen = Math.min((h * 1.02) / 1280, (w * 0.9) / 1330);
       this.openShift = -235 * this.sOpen;
     }
   }
 
-  /** Scroll choreography: closed → opens and moves in close → explore → closes → into the dark. */
+  /** Scroll walks up to the wall of lockers; knocks open the door. Past it the page simply scrolls on (no zoom). */
   update() {
     const r = this.section.getBoundingClientRect();
+    if (r.bottom < -100 || r.top > innerHeight + 100) return;
     const total = r.height - innerHeight;
     const q = clamp01(-r.top / Math.max(1, total));
-    if (r.bottom < -100 || r.top > innerHeight + 100) return;
-    this.q = q;
-    // the corridor first (a row of lockers), then in on mine, then it opens and moves in close
-    const approach = easeIO(smooth(0, 0.11, q));
-    // once open, the door stays open (no closing on the way out or back up)
-    this.openMax = Math.max(this.openMax, smooth(0.14, 0.3, q));
-    const open = this.openMax;
-    const zoom = easeIO(smooth(0.15, 0.34, q) * (1 - smooth(0.78, 0.9, q)));
-    const dive = smooth(0.9, 1, q);
-    this.door.style.transform = `rotateY(${(easeIO(open) * 108).toFixed(2)}deg)`;
-    const k0 = innerWidth < 760 ? 0.78 : 0.6;
-    const s = mix(this.sClosed * (k0 + (1 - k0) * approach), this.sOpen, zoom) * (1 + dive * 0.9);
-    // closed, it stands on the floor line (8vh tall); open, it is centred
-    const floorY = (innerHeight * 0.935 - (innerHeight * 0.5 + 700 * s)) * (1 - zoom) * (1 - dive);
-    this.cab.style.transform = `translate(-50%, -50%) translate(${(this.openShift * zoom).toFixed(1)}px, ${floorY.toFixed(1)}px) scale(${s.toFixed(4)})`;
-    (this.stage.querySelector('.lk-hint') as HTMLElement).style.opacity = String((1 - smooth(0.12, 0.16, q)) * (1 - open));    this.stage.style.setProperty('--open', open.toFixed(3));
+    const now = performance.now();
+    const approach = easeIO(smooth(0, 0.24, q));
+    const zoom = this.openedAt ? easeIO(clamp01((now - this.openedAt - (reduced ? 0 : 420)) / (reduced ? 1 : 1300))) : 0;
+    const mobile = innerWidth < 760;
+    const k0 = mobile ? 0.78 : 0.6;
+    const s = mix(this.sClosed * (k0 + (1 - k0) * approach), this.sOpen, zoom);
+    const lift = -innerHeight * (mobile ? 0.05 : 0.035) * (1 - zoom);
+    this.cab.style.transform = `translate(-50%, -50%) translate(${(this.openShift * zoom).toFixed(1)}px, ${lift.toFixed(1)}px) scale(${s.toFixed(4)})`;
     this.stage.style.setProperty('--zoom', zoom.toFixed(3));
-    this.stage.style.setProperty('--dive', dive.toFixed(3));
-    this.stage.classList.toggle('ajar', open > 0.85);
-    // the items are tappable while the close-up is on screen
-    const isOpen = open > 0.85 && zoom > 0.85;
+    // the knock ring follows the padlock
+    if (!this.openedAt) {
+      const p = this.lockPoint();
+      this.ring.style.left = `${p.x.toFixed(1)}px`;
+      this.ring.style.top = `${p.y.toFixed(1)}px`;
+      this.ring.style.opacity = String(easeOut(smooth(0.02, 0.2, q)));
+      // an idle nudge every few seconds until the first knock
+      if (!this.hits && !reduced && approach > 0.9 && now - this.lastWiggle > 3600) {
+        this.lastWiggle = now;
+        this.door.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(1.6deg)', offset: 0.25 }, { transform: 'rotateY(-0.8deg)', offset: 0.55 }, { transform: 'rotateY(0)' }], { duration: 500, delay: 200 });
+      }
+    }
+    // the items are tappable once the close-up is on screen
+    const isOpen = zoom > 0.92;
     if (isOpen !== this.opened) {
       this.opened = isOpen;
       this.stage.classList.toggle('open', isOpen);
-      this.stage.querySelectorAll<HTMLElement>('.lk-inside [data-item]').forEach((b) => (b.tabIndex = isOpen ? 0 : -1));
+      this.stage.querySelectorAll<HTMLElement>('.lk-inside [data-item]:not(.dymo)').forEach((b) => (b.tabIndex = isOpen ? 0 : -1));
       if (!isOpen && this.focused) this.unfocus();
+      if (!isOpen) this.hover(null);
     }
   }
 }

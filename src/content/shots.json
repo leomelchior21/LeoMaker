@@ -1,80 +1,64 @@
 {
+ "ardudeck": [
+  "/projects/ardudeck/shots/00.jpg",
+  "/projects/ardudeck/shots/01.jpg",
+  "/projects/ardudeck/shots/02.jpg",
+  "/projects/ardudeck/shots/03.jpg",
+  "/projects/ardudeck/shots/04.jpg",
+  "/projects/ardudeck/shots/05.jpg",
+  "/projects/ardudeck/shots/06.jpg",
+  "/projects/ardudeck/shots/07.jpg",
+  "/projects/ardudeck/shots/08.jpg",
+  "/projects/ardudeck/shots/09.jpg",
+  "/projects/ardudeck/shots/10.jpg",
+  "/projects/ardudeck/shots/11.jpg"
+ ],
  "coldcase": [
   "/projects/coldcase/shots/00.jpg",
   "/projects/coldcase/shots/01.jpg",
   "/projects/coldcase/shots/02.jpg",
-  "/projects/coldcase/shots/03-phone.jpg"
+  "/projects/coldcase/shots/03.jpg",
+  "/projects/coldcase/shots/04.jpg",
+  "/projects/coldcase/shots/05.jpg",
+  "/projects/coldcase/shots/06.jpg"
  ],
  "fishuino": [
   "/projects/fishuino/shots/00.jpg",
   "/projects/fishuino/shots/01.jpg",
-  "/projects/fishuino/shots/02-phone.jpg"
- ],
- "hexcity": [
-  "/projects/hexcity/shots/00.jpg",
-  "/projects/hexcity/shots/01-phone.jpg"
- ],
- "kairos": [
-  "/projects/kairos/shots/00.jpg",
-  "/projects/kairos/shots/01.jpg",
-  "/projects/kairos/shots/02-phone.jpg"
- ],
- "modbox": [
-  "/projects/modbox/shots/00.jpg",
-  "/projects/modbox/shots/01.jpg",
-  "/projects/modbox/shots/02.jpg",
-  "/projects/modbox/shots/03-phone.jpg"
+  "/projects/fishuino/shots/02.jpg",
+  "/projects/fishuino/shots/03.jpg",
+  "/projects/fishuino/shots/04.jpg",
+  "/projects/fishuino/shots/05.jpg",
+  "/projects/fishuino/shots/06.jpg"
  ],
  "output-league": [
   "/projects/output-league/shots/00.jpg",
   "/projects/output-league/shots/01.jpg",
   "/projects/output-league/shots/02.jpg",
-  "/projects/output-league/shots/03-phone.jpg"
+  "/projects/output-league/shots/03.jpg",
+  "/projects/output-league/shots/04.jpg",
+  "/projects/output-league/shots/05.jpg",
+  "/projects/output-league/shots/06.jpg",
+  "/projects/output-league/shots/07.jpg"
  ],
  "pyxies": [
   "/projects/pyxies/shots/00.jpg",
   "/projects/pyxies/shots/01.jpg",
   "/projects/pyxies/shots/02.jpg",
-  "/projects/pyxies/shots/03-phone.jpg"
- ],
- "sharpie": [
-  "/projects/sharpie/shots/00.jpg",
-  "/projects/sharpie/shots/01.jpg",
-  "/projects/sharpie/shots/02-phone.jpg"
+  "/projects/pyxies/shots/03.jpg",
+  "/projects/pyxies/shots/04.jpg",
+  "/projects/pyxies/shots/05.jpg",
+  "/projects/pyxies/shots/06.jpg",
+  "/projects/pyxies/shots/07.jpg",
+  "/projects/pyxies/shots/08.jpg",
+  "/projects/pyxies/shots/09.jpg",
+  "/projects/pyxies/shots/10.jpg"
  ],
  "atlas": [
   "/projects/atlas/shots/00.jpg",
   "/projects/atlas/shots/01.jpg",
   "/projects/atlas/shots/02.jpg",
-  "/projects/atlas/shots/03-phone.jpg"
- ],
- "citylab": [
-  "/projects/citylab/shots/00.jpg",
-  "/projects/citylab/shots/01.jpg",
-  "/projects/citylab/shots/02-phone.jpg"
- ],
- "jamboo": [
-  "/projects/jamboo/shots/00.jpg",
-  "/projects/jamboo/shots/01.jpg",
-  "/projects/jamboo/shots/02-phone.jpg"
- ],
- "urban-lens": [
-  "/projects/urban-lens/shots/00.jpg",
-  "/projects/urban-lens/shots/01-phone.jpg"
- ],
- "ardudeck": [
-  "/projects/ardudeck/shots/00.jpg",
-  "/projects/ardudeck/shots/01.jpg",
-  "/projects/ardudeck/shots/02.jpg",
-  "/projects/ardudeck/shots/03-phone.jpg"
- ],
- "aurafarmerz": [
-  "/projects/aurafarmerz/shots/00.jpg",
-  "/projects/aurafarmerz/shots/01-phone.jpg"
- ],
- "aurora": [
-  "/projects/aurora/shots/00.jpg",
-  "/projects/aurora/shots/01-phone.jpg"
+  "/projects/atlas/shots/03.jpg"
  ],
  "biomimi": [
   "/projects/biomimi/shots/00.jpg",
@@ -82,7 +66,13 @@
   "/projects/biomimi/shots/02.jpg",
   "/projects/biomimi/shots/03.jpg",
   "/projects/biomimi/shots/04.jpg",
-  "/projects/biomimi/shots/05-phone.jpg"
+  "/projects/biomimi/shots/05.jpg",
+  "/projects/biomimi/shots/06.jpg",
+  "/projects/biomimi/shots/07.jpg",
+  "/projects/biomimi/shots/08.jpg",
+  "/projects/biomimi/shots/09.jpg",
+  "/projects/biomimi/shots/10.jpg",
+  "/projects/biomimi/shots/11.jpg"
  ],
  "edumake": [
   "/projects/edumake/shots/00.jpg",
@@ -90,11 +80,50 @@
   "/projects/edumake/shots/02.jpg",
   "/projects/edumake/shots/03.jpg",
   "/projects/edumake/shots/04.jpg",
-  "/projects/edumake/shots/05-phone.jpg"
+  "/projects/edumake/shots/05.jpg",
+  "/projects/edumake/shots/06.jpg",
+  "/projects/edumake/shots/07.jpg",
+  "/projects/edumake/shots/08.jpg",
+  "/projects/edumake/shots/09.jpg",
+  "/projects/edumake/shots/10.jpg",
+  "/projects/edumake/shots/11.jpg"
  ],
- "fraktals": [
-  "/projects/fraktals/shots/00.jpg",
-  "/projects/fraktals/shots/01-phone.jpg"
+ "hexcity": [
+  "/projects/hexcity/shots/00.jpg",
+  "/projects/hexcity/shots/01.jpg",
+  "/projects/hexcity/shots/02.jpg",
+  "/projects/hexcity/shots/03.jpg",
+  "/projects/hexcity/shots/04.jpg",
+  "/projects/hexcity/shots/05.jpg",
+  "/projects/hexcity/shots/06.jpg",
+  "/projects/hexcity/shots/07.jpg",
+  "/projects/hexcity/shots/08.jpg",
+  "/projects/hexcity/shots/09.jpg",
+  "/projects/hexcity/shots/10.jpg",
+  "/projects/hexcity/shots/11.jpg"
+ ],
+ "jamboo": [
+  "/projects/jamboo/shots/00.jpg",
+  "/projects/jamboo/shots/01.jpg",
+  "/projects/jamboo/shots/02.jpg",
+  "/projects/jamboo/shots/03.jpg",
+  "/projects/jamboo/shots/04.jpg",
+  "/projects/jamboo/shots/05.jpg",
+  "/projects/jamboo/shots/06.jpg"
+ ],
+ "modbox": [
+  "/projects/modbox/shots/00.jpg",
+  "/projects/modbox/shots/01.jpg",
+  "/projects/modbox/shots/02.jpg",
+  "/projects/modbox/shots/03.jpg",
+  "/projects/modbox/shots/04.jpg",
+  "/projects/modbox/shots/05.jpg",
+  "/projects/modbox/shots/06.jpg",
+  "/projects/modbox/shots/07.jpg",
+  "/projects/modbox/shots/08.jpg",
+  "/projects/modbox/shots/09.jpg",
+  "/projects/modbox/shots/10.jpg",
+  "/projects/modbox/shots/11.jpg"
  ],
  "pixpy": [
   "/projects/pixpy/shots/00.jpg",
@@ -103,22 +132,28 @@
   "/projects/pixpy/shots/03.jpg",
   "/projects/pixpy/shots/04.jpg",
   "/projects/pixpy/shots/05.jpg",
-  "/projects/pixpy/shots/06.jpg"
+  "/projects/pixpy/shots/06.jpg",
+  "/projects/pixpy/shots/07.jpg"
  ],
  "plano": [
   "/projects/plano/shots/00.jpg",
   "/projects/plano/shots/01.jpg",
   "/projects/plano/shots/02.jpg",
-  "/projects/plano/shots/03-phone.jpg"
+  "/projects/plano/shots/03.jpg"
  ],
- "profe": [
-  "/projects/profe/shots/00.jpg",
-  "/projects/profe/shots/01-phone.jpg"
- ],
- "social": [
-  "/projects/social/shots/00.jpg",
-  "/projects/social/shots/01.jpg",
-  "/projects/social/shots/02-phone.jpg"
+ "sharpie": [
+  "/projects/sharpie/shots/00.jpg",
+  "/projects/sharpie/shots/01.jpg",
+  "/projects/sharpie/shots/02.jpg",
+  "/projects/sharpie/shots/03.jpg",
+  "/projects/sharpie/shots/04.jpg",
+  "/projects/sharpie/shots/05.jpg",
+  "/projects/sharpie/shots/06.jpg",
+  "/projects/sharpie/shots/07.jpg",
+  "/projects/sharpie/shots/08.jpg",
+  "/projects/sharpie/shots/09.jpg",
+  "/projects/sharpie/shots/10.jpg",
+  "/projects/sharpie/shots/11.jpg"
  ],
  "sus-urb": [
   "/projects/sus-urb/shots/00.jpg",
@@ -127,22 +162,40 @@
   "/projects/sus-urb/shots/03.jpg",
   "/projects/sus-urb/shots/04.jpg",
   "/projects/sus-urb/shots/05.jpg",
-  "/projects/sus-urb/shots/06.jpg"
+  "/projects/sus-urb/shots/06.jpg",
+  "/projects/sus-urb/shots/07.jpg",
+  "/projects/sus-urb/shots/08.jpg",
+  "/projects/sus-urb/shots/09.jpg",
+  "/projects/sus-urb/shots/10.jpg",
+  "/projects/sus-urb/shots/11.jpg"
+ ],
+ "urban-lens": [
+  "/projects/urban-lens/shots/00.jpg",
+  "/projects/urban-lens/shots/01.jpg",
+  "/projects/urban-lens/shots/02.jpg",
+  "/projects/urban-lens/shots/03.jpg",
+  "/projects/urban-lens/shots/04.jpg",
+  "/projects/urban-lens/shots/05.jpg",
+  "/projects/urban-lens/shots/06.jpg",
+  "/projects/urban-lens/shots/07.jpg",
+  "/projects/urban-lens/shots/08.jpg"
+ ],
+ "aurafarmerz": [
+  "/projects/aurafarmerz/shots/00.jpg"
+ ],
+ "aurora": [
+  "/projects/aurora/shots/00.jpg"
+ ],
+ "fraktals": [
+  "/projects/fraktals/shots/00.jpg"
+ ],
+ "profe": [
+  "/projects/profe/shots/00.jpg"
  ],
  "ybira": [
   "/projects/ybira/shots/00.jpg",
   "/projects/ybira/shots/01.jpg",
-  "/projects/ybira/shots/02.jpg",
-  "/projects/ybira/shots/03-phone.jpg"
- ],
- "makerpress": [
-  "/projects/makerpress/shots/00-phone.jpg",
-  "/projects/makerpress/shots/01-phone.jpg",
-  "/projects/makerpress/shots/02-phone.jpg",
-  "/projects/makerpress/shots/03-phone.jpg",
-  "/projects/makerpress/shots/04-phone.jpg",
-  "/projects/makerpress/shots/05-phone.jpg",
-  "/projects/makerpress/shots/06-phone.jpg"
+  "/projects/ybira/shots/02.jpg"
  ],
  "orixas": [
   "/projects/orixas/shots/00.jpg",
@@ -152,5 +205,17 @@
   "/projects/orixas/shots/04.jpg",
   "/projects/orixas/shots/05.jpg",
   "/projects/orixas/shots/06.jpg"
+ ],
+ "makerpress": [
+  "/projects/makerpress/shots/00-paper.jpg",
+  "/projects/makerpress/shots/01-paper.jpg",
+  "/projects/makerpress/shots/02-paper.jpg",
+  "/projects/makerpress/shots/03-paper.jpg",
+  "/projects/makerpress/shots/04-paper.jpg",
+  "/projects/makerpress/shots/05-paper.jpg",
+  "/projects/makerpress/shots/06-paper.jpg",
+  "/projects/makerpress/shots/07-paper.jpg",
+  "/projects/makerpress/shots/08-paper.jpg",
+  "/projects/makerpress/shots/09-paper.jpg"
  ]
 }

@@ -150,7 +150,7 @@ export const about = {
     pt: 'Autoria e autonomia docente, soberania pedagógica, plataformização da educação e IA aplicada ao desenvolvimento autoral de tecnologias educacionais na Educação Básica.',
   },
   selected: [
-    { n: '01', name: 'STEM Lab', slug: 'stem-lab' },
+    { n: '01', name: 'PixPy', slug: 'pixpy' },
     { n: '02', name: 'HexCity', slug: 'hexcity' },
     { n: '03', name: 'Solarpunk', slug: 'sus-urb' },
     { n: '04', name: 'ArduDeck', slug: 'ardudeck' },

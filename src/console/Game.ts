@@ -11,7 +11,6 @@ const W = 96, H = 86, S = 4, TILE = 8, GROUND = 72;
 const SAFE = 6;
 const PAL = ['#0d1f0c', '#29511a', '#6aa81f', '#d4ff66'];
 const RUN = 1.1, GRAV = 0.24, JUMP = -4.2, STEP = 1 / 60;
-const BOOT = 1.9; // seconds of boot screen after power-on
 
 type Sprite = string[];
 const BIT_A: Sprite = ['....3...', '....2...', '.333333.', '.311113.', '.313313.', '.333333.', '..2332..', '.233332.', '..3..3..', '.33..33.'];
@@ -32,12 +31,6 @@ const FONT5: Record<string, string> = {
   O: '111101101101111', R: '110101110101101', E: '111100111100111', B: '110101110101110', I: '111010010010111',
   T: '111010010010010', U: '101101101101111', N: '110101101101101', A: '010101111101101', D: '110101101101110',
   Y: '101101010010010', P: '110101110100100', X: '101101010101101', '+': '000010111010000', ' ': '000000000000000',
-};
-
-// 5 × 5 for the boot logo
-const FONT55: Record<string, string> = {
-  L: '1000010000100001000011111', M: '1000111011101011000110001', '-': '0000000000011100000000000',
-  '0': '0111010011101011100101110', '1': '0010001100001000010001110',
 };
 
 function rng(seed: number) {
@@ -99,7 +92,7 @@ export class Game {
     this.reset();
   }
 
-  /** Back to the boot screen (called while the console is off). */
+  /** Back to the first frame (called while the console is off). */
   reset() {
     if (!this.running && this.t === 0 && this.genX > 0) return;
     this.running = false;
@@ -112,12 +105,12 @@ export class Game {
     this.draw();
   }
 
-  /** Advance real time; draws at 30 fps. `still` (reduced motion) keeps the title screen. */
+  /** Advance real time; draws at 30 fps. `still` (reduced motion) holds the first frame. */
   update(dt: number, still = false) {
     this.running = true;
     dt = Math.min(dt, 0.1);
     this.t += dt;
-    if (!still && this.t > BOOT) {
+    if (!still) {
       this.acc += dt;
       while (this.acc >= STEP) { this.step(); this.acc -= STEP; }
     }
@@ -244,31 +237,15 @@ export class Game {
   }
 
   private draw(still = false) {
-    const c = this.lc, t = this.t;
+    const c = this.lc;
     c.fillStyle = PAL[0];
     c.fillRect(0, 0, W, H);
-    if (t < BOOT || still) this.drawBoot(still ? 1.3 : t);
-    else this.drawWorld();
+    // no boot screen: the game is already running when the screen lights up
+    this.drawWorld();
     // upscale to the texture with a pixel grid, like a real LCD
     this.c.drawImage(this.low, 0, 0, W * S, H * S);
     this.c.drawImage(this.grid, 0, 0);
     this.texture.needsUpdate = true;
-  }
-
-  private drawBoot(t: number) {
-    // the logo drops in, the screen flashes, READY blinks
-    const e = Math.min(1, t / 0.8);
-    const y = -12 + (1 - Math.pow(1 - e, 3)) * 36;
-    if (t > 0.85 && t < 0.95) { this.lc.fillStyle = PAL[1]; this.lc.fillRect(0, 0, W, H); }
-    const c = this.lc;
-    c.fillStyle = PAL[3];
-    let lx = W / 2 - 29;
-    for (const ch of 'LM-01') {
-      const g = FONT55[ch];
-      for (let k = 0; k < 25; k++) if (g[k] === '1') c.fillRect(lx + (k % 5) * 2, Math.round(y) + Math.floor(k / 5) * 2, 2, 2);
-      lx += 12;
-    }
-    if (t > 1.0 && Math.floor(t * 4) % 2 === 0) this.text('READY', W / 2 - 10, 50, 2);
   }
 
   private drawWorld() {

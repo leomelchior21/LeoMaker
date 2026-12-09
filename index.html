@@ -20,6 +20,15 @@
       </section>
       <section id="work" class="works-section" aria-label="Work"></section>
     </main>
+    <!-- chalk: roughens the edges of the hand-written text on the locker wall -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <filter id="chalk" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" seed="4" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.2" result="d" />
+        <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.7 1.3" result="holes" />
+        <feComposite in="d" in2="holes" operator="in" />
+      </filter>
+    </svg>
     <noscript><p style="padding:40px;font-family:Helvetica,Arial,sans-serif">Leo Maker — Form. Function. Purpose. This portfolio needs JavaScript.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -1,0 +1,81 @@
+{
+  "layers": {
+    "interior": {
+      "src": "/img/locker/interior.jpg",
+      "x": 0,
+      "y": 0,
+      "w": 880,
+      "h": 1280
+    },
+    "books": {
+      "src": "/img/locker/books.png",
+      "x": 0,
+      "y": 825,
+      "w": 465,
+      "h": 291,
+      "shadow": "/img/locker/books-shadow.png"
+    },
+    "career": {
+      "src": "/img/locker/career.png",
+      "x": 460,
+      "y": 543,
+      "w": 415,
+      "h": 569,
+      "shadow": "/img/locker/career-shadow.png"
+    },
+    "medals": {
+      "src": "/img/locker/medals.png",
+      "x": 595,
+      "y": 152,
+      "w": 230,
+      "h": 345,
+      "shadow": "/img/locker/medals-shadow.png"
+    }
+  },
+  "stickers": {
+    "ai": {
+      "src": "/img/stickers/ai.png",
+      "ratio": 1
+    },
+    "ps": {
+      "src": "/img/stickers/ps.png",
+      "ratio": 0.9773
+    },
+    "python": {
+      "src": "/img/stickers/python.png",
+      "ratio": 1
+    },
+    "csharp": {
+      "src": "/img/stickers/csharp.png",
+      "ratio": 1
+    },
+    "tinkercad": {
+      "src": "/img/stickers/tinkercad.png",
+      "ratio": 1
+    },
+    "espm": {
+      "src": "/img/stickers/espm.png",
+      "ratio": 0.4339
+    },
+    "mit": {
+      "src": "/img/stickers/mit.png",
+      "ratio": 0.6134
+    },
+    "arduino": {
+      "src": "/img/stickers/arduino.png",
+      "ratio": 0.7866
+    },
+    "disney": {
+      "src": "/img/stickers/disney.png",
+      "ratio": 0.5833
+    },
+    "apple": {
+      "src": "/img/stickers/apple.png",
+      "ratio": 1
+    },
+    "harvardx": {
+      "src": "/img/stickers/harvardx.png",
+      "ratio": 0.4406
+    }
+  }
+}

@@ -13,19 +13,15 @@ export const DEMOS: Record<string, { dir: string; index?: string }> = {
   sharpie: { dir: 'SHARPIE/dist' },
   coldcase: { dir: 'COLDCASE/dist' },
   jamboo: { dir: 'JamBoo' },
-  ardudeck: { dir: 'ARDUDECK-CONSOLE/apps/ui/dist' },
   modbox: { dir: 'MODBOX/dist' },
   'output-league': { dir: 'OUTPUT-LEAGUE/dist' },
   pyxies: { dir: 'POKEPY/dist' },
   profe: { dir: 'NOTAS-26/web' },
   makerpress: { dir: 'MAKERPASS/dist', index: 'INSTALLATION.md' },
-  hexcity: { dir: 'IDEATION-CHALLENGE' },
   'urban-lens': { dir: 'OLD/MAPA-SOCIAL', index: 'index (28).html' },
   edumake: { dir: 'EduMake' },
-  kairos: { dir: 'OLD/KAIROS-claude' },
   biomimi: { dir: 'BIOMIMI' },
   fishuino: { dir: 'fishuino' },
-  social: { dir: 'Social' },
 };
 
 const MIME: Record<string, string> = {

@@ -7,6 +7,7 @@
  * Facts come from the project folders and the AUDITORIA-TCC inventory. No metrics were invented.
  */
 import SHOTS from './shots.json';
+import LOGOS from './logos.json';
 
 export type L = { en: string; pt: string };
 export type Kind = 'code' | 'physical' | 'city' | 'teacher' | 'game' | 'lab';
@@ -31,6 +32,7 @@ export interface Project {
   demo?: string;
   path?: string;
   cover?: string;
+  logo?: string; // the project's own logo, from scripts/logos.py
   shots?: string[]; // gallery, from scripts/shots.mjs + scripts/shots_pick.py
   shotsNote?: L;
   accent: string;
@@ -94,15 +96,15 @@ export const projects: Project[] = [
     live: 'https://jamboo.leomaker.app', repo: gh('JamBoo'), demo: 'jamboo', path: 'JamBoo', accent: '#ffb000',
   },
   {
-    slug: 'ardudeck', title: 'ArduDeck · Ardu OS', year: '2026', kind: 'physical', stage: S.proto, role: ROLE_ALL,
+    slug: 'ardudeck', title: 'ArduDeck', year: '2026', kind: 'physical', stage: S.proto, role: ROLE_ALL,
     audience: { en: 'Classroom physical computing', pt: 'Computação física em sala de aula' },
     chapters: ['01', '03'], disciplines: { design: 0.3, technology: 0.45, pedagogy: 0.25 },
-    summary: { en: 'A classroom console: pick a sensor, a rule and an action in a touch flow editor, test live on a real Arduino Uno, then deploy.', pt: 'Console de sala de aula: escolha sensor, regra e ação num editor de fluxo por toque, teste ao vivo com um Arduino Uno real e implante.' },
+    summary: { en: 'Build with Arduino the way you draw a mind map: connect sense, decide and act cards, try them live on a real Uno, then send the program to the board.', pt: 'Programar Arduino como quem desenha um mapa mental: ligue cartas de sentir, decidir e agir, teste ao vivo num Uno real e envie o programa para a placa.' },
     problem: { en: 'Arduino lessons stall on wiring errors and C++ syntax before students reach the idea.', pt: 'Aulas de Arduino travam em erros de ligação e de sintaxe C++ antes que o estudante chegue à ideia.' },
-    process: { en: 'A flow editor that generates C++, compiles and uploads; its own bridge firmware; built for a Raspberry Pi 3 with a 7" screen or a 1366×768 school laptop.', pt: 'Editor de fluxo que gera C++, compila e envia; firmware de ponte próprio; pensado para Raspberry Pi 3 com tela de 7" ou notebook escolar 1366×768.' },
-    outcome: { en: 'Working prototype with a desktop build. Real-board acceptance test pending.', pt: 'Protótipo funcional com versão desktop. Teste de aceitação com placa real pendente.' },
-    tech: ['TypeScript', 'React', 'FastAPI', 'SQLite', 'arduino-cli', 'Web Serial', 'Electron'],
-    live: 'https://ardudeck.vercel.app', repo: gh('Ardudeck'), demo: 'ardudeck', path: 'ARDUDECK-CONSOLE', accent: '#00a6a6',
+    process: { en: 'A Windows desktop app: maps flow top to bottom (sense → decide → act), a bridge firmware runs the map live on the Uno, and the finished map becomes real Arduino code, built and sent in about a second. Wiring, Code and Monitor panels, a step-by-step Learn guide and EN/PT throughout.', pt: 'App desktop para Windows: mapas de cima para baixo (sentir → decidir → agir), um firmware de ponte roda o mapa ao vivo no Uno e o mapa pronto vira código Arduino real, compilado e enviado em cerca de um segundo. Painéis de Ligações, Código e Monitor, um guia Aprender passo a passo e EN/PT em tudo.' },
+    outcome: { en: 'Version 1.0 installed on Windows. Real-board classroom test pending.', pt: 'Versão 1.0 instalada no Windows. Teste em sala com placa real pendente.' },
+    tech: ['TypeScript', 'React', 'Electron', 'Arduino Uno', 'avr-g++', 'Own bridge firmware'],
+    repo: gh('Ardudeck'), path: 'ARDUDECK-CONSOLE', accent: '#00a6a6',
   },
   {
     slug: 'modbox', title: 'MODBOX', year: '2026', kind: 'game', stage: S.mvp, role: ROLE_ALL,
@@ -122,8 +124,8 @@ export const projects: Project[] = [
     summary: { en: 'An arena game about reading code: read the program and drive the car to the goal with the correct output.', pt: 'Jogo de arena sobre leitura de código: leia o programa e conduza o carro até o gol com a saída correta.' },
     problem: { en: 'Tracing code is a core skill, and the least fun to practise.', pt: 'Rastrear código é uma habilidade central e a menos divertida de praticar.' },
     process: { en: 'One mechanic, three languages: Python (7th), Swift (8th), C# (9th), built on Phaser.', pt: 'Uma mecânica, três linguagens: Python (7º), Swift (8º), C# (9º), feito em Phaser.' },
-    outcome: { en: 'Working MVP with class login.', pt: 'MVP funcional com login por turma.' },
-    tech: ['TypeScript', 'React', 'Phaser 3', 'Supabase', 'Playwright'],
+    outcome: { en: 'Working MVP, open to anyone: pick a language and play, with progress saved on the device.', pt: 'MVP funcional e aberto a todos: escolha a linguagem e jogue, com o progresso salvo no próprio aparelho.' },
+    tech: ['TypeScript', 'React', 'Phaser 3', 'Playwright'],
     repo: gh('output-league'), demo: 'output-league', path: 'OUTPUT-LEAGUE', accent: '#22c55e',
   },
   {
@@ -157,7 +159,7 @@ export const projects: Project[] = [
     process: { en: 'A web platform to support the build: component simulator, city simulation, SWOT, guided focus questions, an ideation draw and a projects explorer, in PT-BR/EN.', pt: 'Uma plataforma web para apoiar a construção: simulador de componentes, simulação da cidade, SWOT, perguntas guiadas, sorteador de ideação e explorador de projetos, em PT-BR/EN.' },
     outcome: { en: 'Used across the 9th-grade Smart City project.', pt: 'Usado no projeto Smart City do 9º ano.' },
     tech: ['Next.js', 'React', 'TypeScript', 'Arduino', 'Laser cutting', '3D printing'],
-    repo: gh('HexCity'), demo: 'hexcity', path: 'HexCity-Qwen', accent: '#14b8a6',
+    repo: gh('HexCity'), path: 'HexCity-Qwen', accent: '#14b8a6',
   },
   {
     slug: 'sus-urb', title: 'Cidade Solarpunk', year: '2026', kind: 'city', stage: S.done, role: ROLE_ALL,
@@ -180,17 +182,6 @@ export const projects: Project[] = [
     outcome: { en: 'Its ideas live on in HexCity and Cidade Solarpunk.', pt: 'Suas ideias seguem vivas no HexCity e na Cidade Solarpunk.' },
     tech: ['MapLibre', 'Next.js', 'Vercel serverless', 'DeepSeek'],
     repo: gh('urbanlens'), demo: 'urban-lens', path: 'OLD/UrbanLens-AG', accent: '#ef4444',
-  },
-  {
-    slug: 'kairos', title: 'Kairos', year: '2026', kind: 'teacher', stage: S.legacy, role: ROLE_ALL,
-    audience: { en: 'Students from 5th grade to high school', pt: 'Estudantes do 5º ano ao Ensino Médio' },
-    chapters: ['04', '06'], disciplines: { design: 0.3, technology: 0.3, pedagogy: 0.4 },
-    summary: { en: 'A Socratic thinking partner. Its guide, “Kai”, never gives the answer: it asks one question deeper each time.', pt: 'Um parceiro de pensamento socrático. O guia, “Kai”, nunca dá a resposta: pergunta um nível mais fundo a cada vez.' },
-    problem: { en: 'AI that answers everything takes away the thinking.', pt: 'Uma IA que responde tudo tira o pensamento do estudante.' },
-    process: { en: 'Grade-aware prompts, curriculum context and hidden tags ([DEPTH], [CONN], [FINAL]) parsed by the front end to track depth of understanding.', pt: 'Prompts sensíveis à série, contexto curricular e tags ocultas ([DEPTH], [CONN], [FINAL]) lidas pelo front end para acompanhar a profundidade da compreensão.' },
-    outcome: { en: 'Four implementations explored; archived as research for later work.', pt: 'Quatro implementações exploradas; arquivado como pesquisa para trabalhos futuros.' },
-    tech: ['Next.js', 'HTML', 'LLM proxy (DeepSeek · LM Studio · Groq)'],
-    repo: gh('Kairos'), demo: 'kairos', path: 'OLD/KAIROS-qwen', accent: '#d4a373',
   },
   {
     slug: 'edumake', title: 'EduMake', year: '2026', kind: 'teacher', stage: S.proto, role: ROLE_ALL,
@@ -259,39 +250,6 @@ export const projects: Project[] = [
     repo: gh('atlas'), path: 'ATLAS', accent: '#f43f5e',
   },
   {
-    slug: 'social', title: 'SOCIAL', year: '2026', kind: 'lab', stage: S.proto, role: ROLE_ALL,
-    audience: { en: 'Middle & high school', pt: 'Fundamental II e Médio' },
-    chapters: ['06'], disciplines: { design: 0.45, technology: 0.2, pedagogy: 0.35 },
-    summary: { en: 'A discovery experience: an infinite-zoom map of social and political concepts with a living glossary and choice dilemmas.', pt: 'Uma experiência de descoberta: mapa de zoom infinito de conceitos sociais e políticos, com glossário vivo e dilemas de escolha.' },
-    problem: { en: 'Abstract civic vocabulary rarely connects to real choices.', pt: 'O vocabulário cívico abstrato raramente se conecta a escolhas reais.' },
-    process: { en: 'Concepts as nodes, dilemmas as paths, characters as guides.', pt: 'Conceitos como nós, dilemas como caminhos, personagens como guias.' },
-    outcome: { en: 'Working prototype.', pt: 'Protótipo funcional.' },
-    tech: ['HTML', 'CSS', 'JavaScript'],
-    repo: gh('Social'), demo: 'social', path: 'Social', accent: '#eab308',
-  },
-  {
-    slug: 'citylab', title: 'CityLab', year: '2026', kind: 'lab', stage: S.proto, role: ROLE_ALL,
-    audience: { en: 'Experiment', pt: 'Experimento' },
-    chapters: ['03'], disciplines: { design: 0.3, technology: 0.5, pedagogy: 0.2 },
-    summary: { en: 'A 3D lab controlled by hand tracking: build structures, test scenarios, and a wind lab with a wind field and tower generator.', pt: 'Laboratório 3D controlado por rastreamento de mãos: estruturas, cenários e um laboratório de vento com campo de vento e gerador de torres.' },
-    problem: { en: 'Engineering ideas are easier to feel than to read.', pt: 'Ideias de engenharia são mais fáceis de sentir do que de ler.' },
-    process: { en: 'MediaPipe hand tracking driving a 3D scene.', pt: 'Rastreamento de mãos com MediaPipe controlando uma cena 3D.' },
-    outcome: { en: 'Experimental build.', pt: 'Versão experimental.' },
-    tech: ['Next.js', 'three.js', 'MediaPipe'],
-    repo: gh('CityLab'), path: 'CityLab', accent: '#06b6d4',
-  },
-  {
-    slug: 'stem-lab', title: 'STEM Lab', year: '2019–', kind: 'physical', stage: S.ongoing, role: { en: 'Curriculum, teaching, maker space', pt: 'Currículo, docência, sala maker' },
-    audience: { en: 'Early years to high school', pt: 'Educação Infantil ao Ensino Médio' },
-    chapters: ['03', '05', '06'], disciplines: { design: 0.3, technology: 0.3, pedagogy: 0.4 },
-    summary: { en: 'Original Maker & STEAM electives at Escola Móbile and Escola Lourenço Castanho: programming, robotics, 3D printing and laser cutting.', pt: 'Eletivas autorais de Maker & STEAM nas escolas Móbile e Lourenço Castanho: programação, robótica, impressão 3D e corte a laser.' },
-    problem: { en: 'Maker spaces fill up with machines; learning needs a plan.', pt: 'Salas maker se enchem de máquinas; aprender precisa de um plano.' },
-    process: { en: 'Interdisciplinary projects with hand tools, automation, 3D printing and laser cutting, designed as curriculum.', pt: 'Projetos interdisciplinares com ferramentas manuais, automação, impressão 3D e corte a laser, desenhados como currículo.' },
-    outcome: { en: 'Ongoing. TODO: add photos of student builds (with consent).', pt: 'Em curso. TODO: adicionar fotos de projetos dos estudantes (com autorização).' },
-    tech: ['Arduino', 'Tinkercad', '3D printing', 'Laser cutting', 'iPad + Arduino'],
-    accent: '#c6ff1e',
-  },
-  {
     slug: 'orixas', title: 'ORIXÁS', year: '2026', kind: 'game', stage: S.plan, role: { en: 'Game design', pt: 'Game design' },
     audience: { en: 'TODO', pt: 'TODO' },
     chapters: [], disciplines: { design: 0.5, technology: 0.2, pedagogy: 0.3 },
@@ -314,6 +272,7 @@ export const projects: Project[] = [
 for (const p of projects) {
   if (!p.cover) p.cover = `/projects/${p.slug}/cover.jpg`;
   p.shots = (SHOTS as Record<string, string[]>)[p.slug] || [];
+  p.logo = (LOGOS as Record<string, string>)[p.slug];
 }
 const orixas = projects.find((p) => p.slug === 'orixas');
 if (orixas) orixas.shotsNote = { en: 'Concept art and level design (the game is in design).', pt: 'Arte conceitual e level design (o jogo está em concepção).' };

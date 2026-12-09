@@ -103,7 +103,7 @@ export class Overlay {
     const hero = m === 'hero' ? `
       <div class="hero-title"><h1>Leo Maker<br>/ ${lang === 'pt' ? 'Portfólio' : 'Portfolio'}</h1></div>
       <div class="hero-statement" aria-label="${t(L('Form. Function. Purpose.', 'Forma. Função. Propósito.'))}">
-        <p><span class="muted">${t(L('Form.', 'Forma.'))}</span><br>${t(L('Function.', 'Função.'))}<br>${t(L('Purpose.', 'Propósito.'))}</p>
+        <p><span class="muted">${t(L('Form.', 'Forma.'))}</span><br><span class="muted">${t(L('Function.', 'Função.'))}</span><br><span class="hl">${t(L('Purpose.', 'Propósito.'))}</span></p>
       </div>
       <div class="hero-credits">© 2026 Leo Maker<br>${t(L('Design · Technology', 'Design · Tecnologia'))}<br>· ${t(L('Education', 'Educação'))}</div>
       <button class="hero-arrow" type="button" aria-label="${t(ui.scroll)}"><svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 2v32M4 26l8 9 8-9"/></svg></button>` : '';
