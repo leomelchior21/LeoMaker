@@ -41,7 +41,7 @@ const PAGE_POSE_P: Pose = { yaw: 0, pitch: 0, roll: -0.02, ox: 0, oy: 0.22, dist
 export const pageCoverAt = (T: number) => smooth(1.44, 1.56, T) * (1 - smooth(2.0, 2.2, T));
 /** How much of the page view is in effect (straight in from the opening, handed over to the blueprint turn). */
 export const pageAt = (T: number) => smooth(0.75, 1.4, T) * (1 - smooth(1.95, 2.95, T));
-const FINAL_POSE: Pose = { yaw: 0.42, pitch: -0.1, roll: 0.3, ox: 0.03, oy: 0.0, dist: 46 };
+const FINAL_POSE: Pose = { yaw: 0.42, pitch: -0.1, roll: 0.3, ox: 0.15, oy: 0.0, dist: 46 };
 
 export const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const smooth = (a: number, b: number, x: number) => { const k = clamp01((x - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -124,6 +124,22 @@ function poseAt(T: number, portrait: boolean): Pose {
   return p;
 }
 
+/**
+ * The guided tour's stops on the timeline: opening · education (the page fully written) · design
+ * (exploded, dimensioned, the UX marks on) · prototype (the board runs its code) · finished product.
+ */
+export const STOPS = [0, 1.985, 3.66, 6.5, CHAPTERS * 0.9999];
+/** Visibility of each stop's sentence (0 = the opening statement … 4 = the closing one), as a function of T. */
+export function stepK(i: number, T: number) {
+  switch (i) {
+    case 0: return 1 - smooth(0.25, 0.6, T);
+    case 1: return smooth(1.5, 1.72, T) * (1 - smooth(2.02, 2.2, T));
+    case 2: return smooth(2.72, 2.95, T) * (1 - smooth(3.8, 3.95, T));
+    case 3: return smooth(4.3, 4.5, T) * (1 - smooth(6.9, 7.05, T));
+    default: return smooth(8.5, 8.75, T);
+  }
+}
+
 export interface FrameState {
   T: number; p: number; mode: { a: ModeId; b: ModeId; k: number }; E: number; lift: number; print: number; refine: number;
   w: number; h: number; time: number; portrait: boolean; printing: boolean;
@@ -169,6 +185,8 @@ export class Experience {
   w = 1; h = 1;
   last = performance.now();
   ready = false;
+  /** Guided mode: the buttons drive T directly (null = T follows the scroll, after the guided tour). */
+  override: number | null = null;
 
   constructor(public stage: HTMLElement, public section: HTMLElement, public scrollTo: (y: number) => void, public openProject: (slug: string) => void) {
     this.canvas = document.createElement('canvas');
@@ -447,9 +465,9 @@ export class Experience {
    * the code and the copy on a phone), tilted back like a board on a desk and turning a little as you read.
    */
   private bench(pose: Pose, s: FrameState) {
-    const D = s.portrait ? 66 : 37; // distance from the camera
+    const D = s.portrait ? 78 : 37; // distance from the camera
     const halfH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * D, halfW = halfH * this.camera.aspect;
-    const fx = s.portrait ? 0.5 : 0.47, fy = s.portrait ? 0.59 : 0.56; // desktop: centred, the code card on its right
+    const fx = s.portrait ? 0.5 : 0.47, fy = s.portrait ? 0.7 : 0.51; // desktop: centred, the code card on its right
     const turn = smooth(FAB.place[1], FAB.pulse[1], s.T);
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.34, -0.26 + 0.2 * turn, 0.05, 'YXZ'));
     const centre = new THREE.Vector3((fx - (0.5 + pose.ox)) * 2 * halfW, -(fy - (0.5 - pose.oy)) * 2 * halfH, pose.dist - D);
@@ -542,8 +560,13 @@ export class Experience {
     if (rect.bottom < -50 || rect.top > innerHeight + 50) return; // off-screen: don't render
     this.watchFrameRate(raw);
     this.time += dt;
-    this.p = this.scrollProgress();
-    this.T = this.p * CHAPTERS * 0.9999;
+    if (this.override !== null) {
+      this.T = Math.min(this.override, CHAPTERS * 0.9999);
+      this.p = this.T / CHAPTERS;
+    } else {
+      this.p = this.scrollProgress();
+      this.T = this.p * CHAPTERS * 0.9999;
+    }
     const s = this.state();
     this.applyTransforms(s);
     const ch = Math.min(CHAPTERS - 1, Math.floor(s.T));

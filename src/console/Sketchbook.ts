@@ -124,7 +124,7 @@ const NOTES: NoteDef[] = [
   { id: 'fitts2', txt: L('bigger target → faster thumb', 'alvo maior → polegar mais rápido'), desk: [-13.8, -2.1, 0.64], port: [-9.1, -12.1, 0.85], w: [1.85, 1.89] },
   { id: 'press', txt: L('what happens\nif I press it?', 'o que acontece\nse eu apertar?'), desk: [7.1, -2.0, 0.66], port: null, w: [1.82, 1.87] },
   { id: 'pressP', txt: L('what if I\npress it?', 'e se eu\napertar?'), desk: null, port: [6.7, -3.7, 0.8], w: [1.82, 1.87] },
-  { id: 'power', txt: L('2 × AA = 3 V   P = 3 V × 0.1 A = 0.3 W', '2 × AA = 3 V   P = 3 V × 0,1 A = 0,3 W'), desk: [-4.6, -10.3, 0.64], port: null, w: [1.86, 1.91] },
+  { id: 'power', txt: L('2 × AA = 3 V   P = 3 V × 0.1 A = 0.3 W', '2 × AA = 3 V   P = 3 V × 0,1 A = 0,3 W'), desk: [-14.4, -8.4, 0.64], port: null, w: [1.86, 1.91] },
   { id: 'idea', txt: L('idea: clear shell → see inside!', 'ideia: casco transparente → ver por dentro!'), desk: [7.3, 9.9, 0.64], port: [-8.1, -21.6, 0.85], w: [1.88, 1.93], wp: [1.935, 1.965], red: true },
   { id: 'loop1', txt: L('observe → question → take apart', 'observar → perguntar → desmontar'), desk: [-14.4, -4.8, 0.7], port: [-8.9, -17.9, 0.88], w: [1.89, 1.94] },
   { id: 'loop2', txt: L('→ build → test → explain', '→ construir → testar → explicar'), desk: [-13.8, -5.9, 0.7], port: [-8.3, -19.2, 0.88], w: [1.92, 1.96] },

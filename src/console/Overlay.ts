@@ -1,9 +1,9 @@
 import type { Experience, FrameState } from './Experience';
-import { clamp01, smooth, CHAPTERS } from './Experience';
+import { clamp01, smooth, stepK, CHAPTERS } from './Experience';
 import { LAYOUT, DIM, type PartName } from './ConsoleModel';
 import { MODE_CONFIG } from './RenderModes';
 import { Sketchbook } from './Sketchbook';
-import { chapters, getLang, onLang, setLang, t, ui, type ModeId } from '../content/copy';
+import { chapters, steps, getLang, onLang, setLang, t, ui, type ModeId } from '../content/copy';
 
 const MODES: ModeId[] = ['hero', 'design', 'technology', 'pedagogy'];
 const NS = 'http://www.w3.org/2000/svg';
@@ -18,9 +18,6 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
 }
 const pad = (n: number, l = 2) => String(Math.floor(n)).padStart(l, '0');
 const L = (en: string, pt: string) => ({ en, pt });
-
-/** Chapter text side (opposite the object). */
-const SIDE: Record<string, 'left' | 'right'> = { '01': 'right', '02': 'right', '03': 'right', '04': 'left', '05': 'left', '06': 'left', '07': 'left' };
 
 /** Chapter visibility 0..1 as a function of T. */
 export function chapterK(c: number, T: number) {
@@ -91,19 +88,22 @@ export class Overlay {
 
   private layerHTML(m: ModeId) {
     const lang = getLang();
-    const chs = chapters.filter((c) => c.mode === m && c.id !== '00' && c.id !== '08');
     const idx = chapters.map((c, i) => `<button type="button" data-goto="${i}" aria-label="${t(c.kicker)}">${c.id}</button>`).join('');
-    const chHTML = chs.map((c) => {
-      return `<article class="ch side-${SIDE[c.id]}" data-ch="${c.id}">
-        <p class="kicker">${t(c.kicker)}</p>
-        <h2>${t(c.sentence)}</h2>
-        <p class="body">${t(c.body)}</p>
-      </article>`;
-    }).join('');
+    // one sentence per stop, in the layer of that stop's mode (the closing one lives in the hero poster)
+    const chHTML = steps.map((st, i) => (st.mode !== m || m === 'hero' ? '' : `<article class="ch st-${st.id}" data-step="${i + 1}">
+        <p class="kicker">${st.id} — ${t(st.label)}</p>
+        <h2>${t(st.sentence)}</h2>
+      </article>`)).join('');
+    const fin = steps[steps.length - 1];
+    const finWords = t(L('Form, function and|purpose|in one object.', 'Forma, função e|propósito|num só objeto.')).split('|');
     const hero = m === 'hero' ? `
       <div class="hero-title"><h1>Leo Maker<br>/ ${lang === 'pt' ? 'Portfólio' : 'Portfolio'}</h1></div>
-      <div class="hero-statement" aria-label="${t(L('Form. Function. Purpose.', 'Forma. Função. Propósito.'))}">
+      <div class="hero-statement hs-open" aria-label="${t(L('Form. Function. Purpose.', 'Forma. Função. Propósito.'))}">
         <p><span class="muted">${t(L('Form.', 'Forma.'))}</span><br><span class="muted">${t(L('Function.', 'Função.'))}</span><br><span class="hl">${t(L('Purpose.', 'Propósito.'))}</span></p>
+      </div>
+      <div class="hero-statement hs-final" aria-label="${t(fin.sentence)}">
+        <p class="kicker">${fin.id} — ${t(fin.label)}</p>
+        <p class="hs-big"><span class="muted">${finWords[0]}</span><br><span class="hl">${finWords[1]}</span><br>${finWords[2]}</p>
       </div>
       <div class="hero-credits">© 2026 Leo Maker<br>${t(L('Design · Technology', 'Design · Tecnologia'))}<br>· ${t(L('Education', 'Educação'))}</div>
       <button class="hero-arrow" type="button" aria-label="${t(ui.scroll)}"><svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 2v32M4 26l8 9 8-9"/></svg></button>` : '';
@@ -251,8 +251,7 @@ export class Overlay {
       const L = this.layers[m];
       if (L.style.visibility === 'hidden') continue;
       L.querySelectorAll<HTMLElement>('.ch').forEach((el) => {
-        const c = Number(el.dataset.ch);
-        const kk = chapterK(c, T);
+        const kk = stepK(Number(el.dataset.step), T);
         el.style.opacity = kk.toFixed(3);
         el.style.transform = `translateY(${((1 - kk) * 16).toFixed(1)}px)`;
         el.style.pointerEvents = kk > 0.5 ? 'auto' : 'none';
@@ -271,10 +270,13 @@ export class Overlay {
     const H = this.layers.hero;
     if (H.style.visibility !== 'hidden') {
       const k0 = chapterK(0, T), k7 = chapterK(CHAPTERS - 1, T);
-      const hs = H.querySelector('.hero-statement') as HTMLElement;
-      // "Form. Function. Purpose." is the closing line; the opening is just the name and the object
-      hs.style.opacity = k7.toFixed(3);
-      hs.style.transform = `translateY(${((1 - k7) * 24).toFixed(1)}px)`;
+      const s0 = stepK(0, T), s4 = stepK(4, T);
+      // the opening statement, then the closing sentence in the same place
+      const ho = H.querySelector('.hs-open') as HTMLElement, hf = H.querySelector('.hs-final') as HTMLElement;
+      ho.style.opacity = s0.toFixed(3);
+      ho.style.transform = `translateY(${((1 - s0) * 24).toFixed(1)}px)`;
+      hf.style.opacity = s4.toFixed(3);
+      hf.style.transform = `translateY(${((1 - s4) * 24).toFixed(1)}px)`;
       (H.querySelector('.hero-title') as HTMLElement).style.opacity = Math.max(k0, k7).toFixed(3);
       (H.querySelector('.hero-credits') as HTMLElement).style.opacity = k0.toFixed(3);
       const arrow = H.querySelector('.hero-arrow') as HTMLElement;
@@ -365,7 +367,7 @@ export class Overlay {
     }
     // chapter 03 UX overlay
     const U = this.refs.ux;
-    const k2 = (i: number) => smooth(3.1 + i * 0.07, 3.45 + i * 0.07, T) * (1 - smooth(3.62, 3.78, T));
+    const k2 = (i: number) => smooth(3.1 + i * 0.07, 3.45 + i * 0.07, T) * (1 - smooth(3.7, 3.84, T));
     const kl = (i: number) => (s.portrait ? 0 : k2(i)); // callout labels: desktop only
     U.g.style.opacity = k2(0) > 0 ? '1' : '0';
     const pc = (pt: V3) => this.P('controls', pt);

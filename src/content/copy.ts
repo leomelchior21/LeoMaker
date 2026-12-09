@@ -80,6 +80,15 @@ export const chapters: Chapter[] = [
   },
 ];
 
+/** The guided tour: one stop per button press, one sentence per stop (the opening is the hero statement). */
+export interface Step { id: string; mode: ModeId; label: L; sentence: L }
+export const steps: Step[] = [
+  { id: '01', mode: 'pedagogy', label: { en: 'Education', pt: 'Educação' }, sentence: { en: 'Every project starts with a question: who is it for?', pt: 'Todo projeto começa com uma pergunta: para quem?' } },
+  { id: '02', mode: 'design', label: { en: 'Design', pt: 'Design' }, sentence: { en: 'Design is imagining with precision.', pt: 'Design é imaginar com precisão.' } },
+  { id: '03', mode: 'technology', label: { en: 'Prototype', pt: 'Protótipo' }, sentence: { en: 'A prototype is an idea tested by hand.', pt: 'Protótipo é a ideia testada com as mãos.' } },
+  { id: '04', mode: 'hero', label: { en: 'Finished product', pt: 'Produto final' }, sentence: { en: 'Form, function and purpose in one object.', pt: 'Forma, função e propósito num só objeto.' } },
+];
+
 export const ui = {
   brand: { en: 'Leo Maker — Portfolio', pt: 'Leo Maker — Portfólio' },
   tagline: { en: 'Form · Function · Purpose', pt: 'Forma · Função · Propósito' },
@@ -91,6 +100,11 @@ export const ui = {
   } as Record<ModeId, L>,
   scroll: { en: 'Scroll to take it apart', pt: 'Role para desmontar' },
   close: { en: 'Close', pt: 'Fechar' },
+  start: { en: 'Start', pt: 'Começar' },
+  toLocker: { en: 'Open the locker', pt: 'Abrir o armário' },
+  back: { en: 'Back', pt: 'Voltar' },
+  skip: { en: 'Skip', pt: 'Pular' },
+  seeWorks: { en: 'See the creations!', pt: 'Veja as criações!' },
   openLive: { en: 'Open live', pt: 'Abrir online' },
   openLocal: { en: 'Open local demo', pt: 'Abrir demo local' },
   code: { en: 'Source code', pt: 'Código-fonte' },
@@ -146,8 +160,8 @@ export const about = {
     { y: '2015', what: { en: 'Walt Disney Imagineering · Talent Prospects', pt: 'Walt Disney Imagineering · Talent Prospects' } },
   ],
   research: {
-    en: 'Teacher authorship and autonomy, pedagogical sovereignty, the platformization of education, and AI applied to teachers authoring their own educational technology in K-12.',
-    pt: 'Autoria e autonomia docente, soberania pedagógica, plataformização da educação e IA aplicada ao desenvolvimento autoral de tecnologias educacionais na Educação Básica.',
+    en: 'Teacher authorship and autonomy, pedagogical sovereignty, and AI applied to teachers authoring their own educational technology in K-12.',
+    pt: 'Autoria e autonomia docente, soberania pedagógica e IA aplicada ao desenvolvimento autoral de tecnologias educacionais na Educação Básica.',
   },
   selected: [
     { n: '01', name: 'PixPy', slug: 'pixpy' },

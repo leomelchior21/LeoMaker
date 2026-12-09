@@ -1,4 +1,4 @@
-import { about, getLang, onLang, t } from '../content/copy';
+import { about, getLang, onLang, t, ui } from '../content/copy';
 import { smooth, clamp01 } from '../console/Experience';
 import { stickerHTML, type Placement } from './Stickers';
 import ASSETS from './assets.json';
@@ -146,6 +146,8 @@ export class Locker {
       </div>
       <p class="lk-hint${isOpen ? ' gone' : ''}" aria-hidden="true"><i class="hint-tap"></i>${t(L('Knock on the door to open it', 'Bata na porta para abrir'))}</p>
       <div class="lk-flash" aria-hidden="true"></div>
+      <button type="button" class="lk-band" tabindex="-1" aria-label="${t(ui.seeWorks)}"><span class="band-track" aria-hidden="true">${
+        `<span>${t(ui.seeWorks)}<svg viewBox="0 0 16 16"><path d="M8 2v11M3 8l5 5 5-5"/></svg></span>`.repeat(12)}</span></button>
       <div class="lk-modal" hidden>
         <div class="lk-backdrop"></div>
         <div class="lk-panel" role="dialog" aria-modal="true" aria-labelledby="lk-panel-title"></div>
@@ -161,6 +163,7 @@ export class Locker {
     this.fx = this.stage.querySelector('.lk-fx') as HTMLElement;
     this.padlock = this.stage.querySelector('.padlock') as HTMLElement;
     if (isOpen) this.padlock.style.visibility = 'hidden';
+    (this.stage.querySelector('.lk-band') as HTMLElement).onclick = () => this.goWorks();
     this.opened = false;
     this.stage.classList.toggle('ajar', isOpen);
     this.stage.querySelectorAll<HTMLElement>('[data-item]').forEach((b) => {
@@ -200,11 +203,11 @@ export class Locker {
       <span class="poster-chalk" aria-hidden="true">Leo<svg viewBox="0 0 120 20"><path d="M3 12 q40 -8 110 -2"/></svg></span>
     </button>`;
   }
-  /** "Quem é o Leo?" in big chalk under the poster, with an arrow up to it. */
+  /** "Quem é o Leo Maker?" in big chalk under the poster, with an arrow up to it. */
   private whoHTML() {
     return `
-    <button class="lk-hit lk-who" data-item="profile" aria-label="${t(L('Who is Leo? About me', 'Quem é o Leo? Sobre mim'))}">
-      <b class="who-title">${t(L('Who is Leo?', 'Quem é o Leo?'))}</b>
+    <button class="lk-hit lk-who" data-item="profile" aria-label="${t(L('Who is Leo Maker? About me', 'Quem é o Leo Maker? Sobre mim'))}">
+      <b class="who-title">${t(L('Who is<br>Leo Maker?', 'Quem é o<br>Leo Maker?'))}</b>
       <svg class="who-u" viewBox="0 0 400 24" aria-hidden="true"><path d="M6 16 q110 -14 220 -6 t170 -4"/></svg>
       <svg class="who-arrow" viewBox="0 0 60 80" aria-hidden="true"><path d="M30 76 C14 54 14 30 30 6 M30 6 l-12 12 M30 6 l10 14"/></svg>
     </button>`;
@@ -433,7 +436,7 @@ export class Locker {
       `<ol class="timeline">${list.map((e) => `<li><span class="when">${t(e.when)}</span><b>${e.org}</b><span class="role">${t(e.role)}</span><p>${t(e.text)}</p></li>`).join('')}</ol>`;
     switch (item) {
       case 'profile':
-        return `${close}${h(t(L('Who is Leo?', 'Quem é o Leo?')), about.name)}
+        return `${close}${h(t(L('Who is Leo Maker?', 'Quem é o Leo Maker?')), about.name)}
           <p class="lead">${t(about.title)}</p>
           <p class="fields">${t(about.fields)}</p>
           <p>${t(about.profile)}</p>
@@ -550,6 +553,7 @@ export class Locker {
     if (isOpen !== this.opened) {
       this.opened = isOpen;
       this.stage.classList.toggle('open', isOpen);
+      (this.stage.querySelector('.lk-band') as HTMLElement).tabIndex = isOpen ? 0 : -1;
       this.stage.querySelectorAll<HTMLElement>('.lk-inside [data-item]:not(.dymo)').forEach((b) => (b.tabIndex = isOpen ? 0 : -1));
       if (!isOpen && this.focused) this.unfocus();
       if (!isOpen) this.hover(null);
