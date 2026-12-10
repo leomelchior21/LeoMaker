@@ -1,4 +1,4 @@
-import { projects, kinds, type Project } from '../content/projects';
+import { bySlug, groups, kinds, ORDER, type Project } from '../content/projects';
 import { about, getLang, onLang, t } from '../content/copy';
 import { clamp01 } from '../console/Experience';
 
@@ -22,7 +22,8 @@ export class Works {
   cardH = 400;
 
   constructor(public section: HTMLElement, public openProject: (slug: string, from?: HTMLElement) => void) {
-    this.featured = projects.filter((p) => !p.archive && p.slug !== 'orixas');
+    // three groups, in order: open experiences, custom in-house projects, prototypes
+    this.featured = groups.flatMap((g) => ORDER[g.id].map((s) => bySlug(s)!).filter(Boolean));
     // the logos swap in as the drum turns: have them ready so none flashes in late
     for (const p of this.featured) if (p.logo) new Image().src = p.logo;
     this.build();
@@ -50,10 +51,15 @@ export class Works {
       <div class="wk-intro">
         <h2>${t(L('What I built so that other people could learn.', 'O que construí para que outras pessoas pudessem aprender.'))}</h2>
         <p class="wk-sub">${t(L('Original projects in pedagogical sovereignty.', 'Projetos originais em soberania pedagógica.'))}</p>
+        <div class="wk-groups">${groups.map((g, k) => {
+          const first = this.featured.findIndex((p) => p.group === g.id), count = this.featured.filter((p) => p.group === g.id).length;
+          return `<button type="button" class="wk-group-card" data-first="${first}" style="--k:${k}"><b>${pad(count)}</b><span>${t(g.title)}</span><small>${t(g.sub)}</small><i aria-hidden="true">→</i></button>`;
+        }).join('')}</div>
       </div>
       <div class="wk-stack-wrap" style="height:${n * 70 + 100}vh">
         <div class="wk-stage">
           <div class="wk-left"><div class="wk-roll">
+            <p class="wk-group"></p>
             <p class="wk-num">01</p>
             <span class="wk-rule"></span>
             <h3 class="wk-title"></h3>
@@ -85,6 +91,7 @@ export class Works {
           <a href="#top" class="to-top">${t(L('Back to the top', 'Voltar ao topo'))} ↑</a>
         </div>
       </footer>`;
+    this.section.querySelectorAll<HTMLElement>('.wk-group-card').forEach((b) => (b.onclick = () => this.scrollToCard(+b.dataset.first!, 1.6)));
     this.stackEl = this.section.querySelector('.wk-stack') as HTMLElement;
     this.cards = this.featured.map((p, i) => {
       const c = document.createElement('button');
@@ -122,6 +129,10 @@ export class Works {
     const lang = getLang();
     const left = this.section.querySelector('.wk-left') as HTMLElement;
     (left.querySelector('.wk-num') as HTMLElement).textContent = pad(i + 1);
+    const g = groups.find((x) => x.id === p.group);
+    const inG = this.featured.filter((x) => x.group === p.group);
+    (left.querySelector('.wk-group') as HTMLElement).innerHTML = g ? `<span>${t(g.title)}</span> <em>${pad(inG.indexOf(p) + 1)}/${pad(inG.length)}</em>` : '';
+    this.section.dataset.group = p.group || '';
     const title = left.querySelector('.wk-title') as HTMLElement;
     title.classList.toggle('has-logo', !!p.logo);
     title.innerHTML = p.logo
@@ -131,7 +142,8 @@ export class Works {
     // phones: a one-line idea of the project under its logo
     (left.querySelector('.wk-desc') as HTMLElement).textContent = t(p.summary).split(/(?<=\.)\s/)[0];
     (left.querySelector('.wk-tags') as HTMLElement).innerHTML = [t(kinds[p.kind]), t(p.audience), t(p.stage)].map((x) => `<li>${x}</li>`).join('');
-    (left.querySelector('.wk-actions') as HTMLElement).innerHTML = `<button type="button" class="wk-open" data-open="${p.slug}">${lang === 'pt' ? 'Ver projeto' : 'View project'} →</button>`;
+    (left.querySelector('.wk-actions') as HTMLElement).innerHTML = `<button type="button" class="wk-open" data-open="${p.slug}">${lang === 'pt' ? 'Ver projeto' : 'View project'} →</button>`
+      + (p.access ? `<a class="wk-go" href="${p.access.href}" target="_blank" rel="noopener">${t(p.access.label)} <span aria-hidden="true">↗</span></a>` : '');
     left.querySelector<HTMLElement>('.wk-open')!.onclick = () => this.openProject(p.slug, this.cards[i]);
     (this.section.querySelector('.wk-vert') as HTMLElement).textContent = t(p.summary).split(/[:.]/)[0];
     this.section.style.setProperty('--accent', p.accent);

@@ -36,7 +36,7 @@ const POSES: Record<ModeId, Pose> = {
 };
 /** Chapter 01: straight front view, like a drawing lying on the desk (a hair of roll, as a hand places paper). */
 const PAGE_POSE: Pose = { yaw: 0, pitch: 0, roll: -0.025, ox: 0.05, oy: 0.03, dist: 50 };
-const PAGE_POSE_P: Pose = { yaw: 0, pitch: 0, roll: -0.02, ox: 0, oy: 0.22, dist: 84 };
+const PAGE_POSE_P: Pose = { yaw: 0, pitch: 0, roll: -0.02, ox: 0, oy: -0.01, dist: 80 };
 /** How opaque the chapter-01 paper is over the 3D (Sketchbook draws it; at 1 the 3D needs no frame). */
 export const pageCoverAt = (T: number) => smooth(1.44, 1.56, T) * (1 - smooth(2.0, 2.2, T));
 /** How much of the page view is in effect (straight in from the opening, handed over to the blueprint turn). */
@@ -118,8 +118,10 @@ function poseAt(T: number, portrait: boolean): Pose {
   if (portrait) {
     // the printer + laser side by side need more room on a phone: back off a little during the fab
     const fab = smooth(4.0, 4.22, T) * (1 - smooth(5.0, 5.3, T));
-    const heroK = T < 1.3 ? 1 - smooth(0.5, 1.2, T) : smooth(7.9, 8.6, T);
-    p = { ...p, ox: 0, oy: (0.13 - 0.03 * fab) * (1 - heroK), dist: p.dist * 1.75 * (1 + 0.14 * fab), yaw: p.yaw * 0.55, pitch: p.pitch - 0.25 };
+    // the console sits at the vertical centre (opening, page, design, finale); only the production
+    // stops (machines, then the board on top with the code under it) lift the frame
+    const prodK = smooth(3.85, 4.05, T) * (1 - smooth(7.9, 8.6, T));
+    p = { ...p, ox: 0, oy: (0.13 - 0.03 * fab) * prodK, dist: p.dist * 1.75 * (1 + 0.14 * fab), yaw: p.yaw * 0.55, pitch: p.pitch - 0.25 };
     mix(PAGE_POSE_P, pageAt(T));
   }
   return p;

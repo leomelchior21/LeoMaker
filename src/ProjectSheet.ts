@@ -1,4 +1,4 @@
-import { bySlug, kinds, type Project } from './content/projects';
+import { bySlug, groups, kinds, type L, type Project } from './content/projects';
 import { getLang, onLang, t, ui } from './content/copy';
 import PALETTE from './content/logoPalette.json';
 
@@ -215,13 +215,25 @@ export class ProjectSheet {
   }
 
   private render(p: Project) {
+    const pt = getLang() === 'pt';
+    const tt = (en: string, ptx: string) => (pt ? ptx : en);
     const demo = p.demo && this.demos[p.demo];
+    // the big invitation: the live experience, or an open demo with fictional data
+    const cta = p.access
+      ? `<div class="sheet-cta-wrap rv" style="--d:3">
+          <a class="sheet-cta" href="${p.access.href}" target="_blank" rel="noopener">
+            <span class="cta-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>
+            <span class="cta-label">${t(p.access.label)}</span>
+            <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          </a>
+          ${p.access.note ? `<small>${t(p.access.note)}</small>` : ''}
+        </div>`
+      : '';
     const links = [
-      p.live ? `<a class="btn primary" href="${p.live}" target="_blank" rel="noopener">${t(ui.openLive)} ↗</a>` : '',
-      demo ? `<a class="btn" href="${demo}" target="_blank" rel="noopener">${t(ui.openLocal)} ↗</a>` : '',
-      p.repo ? `<a class="btn" href="${p.repo}" target="_blank" rel="noopener">${t(ui.code)} ↗</a>` : '',
+      p.live && !p.access ? `<a class="btn ghost" href="${p.live}" target="_blank" rel="noopener">${tt('Website', 'Site')} ↗</a>` : '',
+      demo ? `<a class="btn ghost" href="${demo}" target="_blank" rel="noopener">${t(ui.openLocal)} ↗</a>` : '',
+      p.repo ? `<a class="btn ghost" href="${p.repo}" target="_blank" rel="noopener">${t(ui.code)} ↗</a>` : '',
     ].join('');
-    const section = (title: string, body: string) => (body && body !== 'TODO' ? `<section><h4>${title}</h4><p>${body}</p></section>` : '');
     this.el.style.setProperty('--accent', p.accent);
     // the top of the popup: no screenshot, just the logo on a soft fade of its own colours
     const own = (PALETTE as Record<string, string[]>)[p.slug];
@@ -230,6 +242,7 @@ export class ProjectSheet {
     const title = p.logo
       ? `<h2 id="sheet-title" class="rv has-logo" style="--d:0"><img src="${p.logo}" alt="${p.title}" decoding="async"></h2>`
       : `<h2 id="sheet-title" class="rv" style="--d:0">${p.title}</h2>`;
+    const group = groups.find((g) => g.id === p.group);
     this.el.innerHTML = `
       <button type="button" class="sheet-close" aria-label="${t(ui.close)}"><span>${t(ui.close)}</span> ✕</button>
       <div class="sheet-scroll" data-lenis-prevent>
@@ -237,30 +250,68 @@ export class ProjectSheet {
           <i class="sheet-glow" aria-hidden="true"></i>
           <div class="sheet-hero-text">
             ${title}
-            <span class="sheet-kicker rv" style="--d:1">${t(kinds[p.kind])} · ${p.year} · ${t(p.stage)}</span>
+            <span class="sheet-kicker rv" style="--d:1">${group ? `${t(group.title)} · ` : ''}${t(kinds[p.kind])} · ${p.year}</span>
             <p class="sheet-summary rv" style="--d:2">${t(p.summary)}</p>
-            ${links ? `<div class="sheet-links rv" style="--d:3">${links}</div>` : ''}
+            ${cta}
+            ${links ? `<div class="sheet-links rv" style="--d:4">${links}</div>` : ''}
           </div>
         </header>
-        <div class="sheet-gal rv" style="--d:3">${this.galleryHTML(p)}</div>
-        <div class="sheet-body">
-          <dl class="sheet-meta rv" style="--d:4">
-            <div><dt>${t(ui.role)}</dt><dd>${t(p.role)}</dd></div>
-            <div><dt>${t(ui.audience)}</dt><dd>${t(p.audience)}</dd></div>
-            <div><dt>${t(ui.stage)}</dt><dd>${t(p.stage)}</dd></div>
-            ${p.path ? `<div><dt>${t(ui.folder)}</dt><dd><code>CODE/${p.path}</code></dd></div>` : ''}
-          </dl>
-          <div class="sheet-text rv" style="--d:5">
-            ${section(t(ui.problem), t(p.problem))}
-            ${section(t(ui.process), t(p.process))}
-            ${section(t(ui.outcome), t(p.outcome))}
-            <section><h4>${t(ui.stack)}</h4><ul class="tags">${p.tech.map((x) => `<li>${x}</li>`).join('')}</ul></section>
-          </div>
+        <div class="sheet-gal rv" style="--d:4">${this.galleryHTML(p)}</div>
+        <div class="sheet-bento">
+          <i class="bento-orbs" aria-hidden="true"><b></b><b></b><b></b></i>
+          ${this.bento(p, tt)}
         </div>
       </div>`;
     this.scroller = this.el.querySelector('.sheet-scroll') as HTMLElement;
     this.wireGallery(p);
+    this.wireBento();
     this.el.querySelector<HTMLButtonElement>('.sheet-close')!.onclick = () => this.close();
+  }
+
+  /**
+   * The project, told in uneven glass boxes: the challenge, who it is for and where it runs, a few numbers,
+   * what the learner practises, how it works, where it stands and what it is made of.
+   */
+  private bento(p: Project, tt: (en: string, pt: string) => string) {
+    const ok = (x?: L) => !!x && !!t(x) && t(x) !== 'TODO';
+    const I: Record<string, string> = {
+      q: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.6"/><path d="M12 17h.01"/>',
+      who: '<circle cx="9" cy="8.5" r="3"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 14.6c2.4-.2 4.4 1.1 5 3.9"/>',
+      learn: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z"/>',
+      how: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+      out: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+      stack: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+    };
+    const head = (ico: string, label: string) => `<h4><svg viewBox="0 0 24 24" aria-hidden="true">${I[ico]}</svg>${label}</h4>`;
+    const box = (cls: string, span: number, body: string, d: number) => `<article class="bx ${cls} rv" style="--span:${span};--d:${d}">${body}</article>`;
+    const out: string[] = [];
+    let d = 5;
+    if (ok(p.problem)) out.push(box('bx-problem', 7, `${head('q', tt('The challenge', 'O desafio'))}<p class="bx-big">${t(p.problem)}</p>`, d++));
+    out.push(box('bx-who', ok(p.problem) ? 5 : 12, `${head('who', tt('Who it’s for', 'Para quem'))}<p>${t(p.audience)}</p>${p.platform ? `${head('stack', tt('Where it runs', 'Onde funciona'))}<p>${t(p.platform)}</p>` : ''}`, d++));
+    const facts = (p.facts || []).slice(0, 3);
+    facts.forEach(([n, label], k) => out.push(box(`bx-fact f${k}`, 4, `<b class="fact-n">${n}</b><span>${t(label)}</span>`, d++)));
+    // what the learner practises: in the numbers' row when there is room, else opening the next row
+    const rest = 12 - facts.length * 4;
+    const learnSpan = rest >= 4 ? rest : 5;
+    if (ok(p.learn)) out.push(box('bx-learn', learnSpan, `${head('learn', tt('What learners practise', 'O que se aprende'))}<p class="bx-mid">${t(p.learn!)}</p><svg class="bx-deco" viewBox="0 0 24 24" aria-hidden="true">${I.learn}</svg>`, d++));
+    const feats = (p.features || []).map((f) => `<li>${t(f)}</li>`).join('');
+    // rows: [challenge 7 | who 5] [numbers + learn] [how 7 | where it stands 5] [stack]; with three numbers
+    // learn opens the third row beside "how", and the stack sits beside "where it stands"
+    const three = rest < 4 && ok(p.learn);
+    if (ok(p.process) || feats) out.push(box('bx-how', 7, `${head('how', tt('How it works', 'Como funciona'))}${ok(p.process) ? `<p>${t(p.process)}</p>` : ''}${feats ? `<ul class="feats">${feats}</ul>` : ''}`, d++));
+    out.push(box('bx-out', 5, `${head('out', tt('Where it stands', 'Resultado'))}<p>${t(p.outcome)}</p><span class="bx-pill">${t(p.stage)}</span>`, d++));
+    out.push(box('bx-stack', three ? 7 : 12, `${head('stack', tt('Under the hood', 'Por dentro (para os curiosos)'))}<ul class="tags">${p.tech.map((x) => `<li>${x}</li>`).join('')}</ul><p class="bx-role"><small>${t(ui.role)}</small>${t(p.role)}</p>`, d++));
+    return out.join('');
+  }
+  /** glass that catches the light under the pointer */
+  private wireBento() {
+    this.el.querySelectorAll<HTMLElement>('.bx').forEach((b) => {
+      b.addEventListener('pointermove', (e) => {
+        const r = b.getBoundingClientRect();
+        b.style.setProperty('--mx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
+        b.style.setProperty('--my', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
+      });
+    });
   }
 
   // ---------- gallery: desktop screens only ----------
