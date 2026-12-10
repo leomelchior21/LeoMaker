@@ -110,24 +110,28 @@ type At = [number, number, number] | null;
 interface NoteDef { id: string; txt: Txt; desk: At; port: At; w: [number, number]; wp?: [number, number]; rot?: number; red?: boolean; strike?: number }
 interface ArrowDef { from: string; fromEnd?: boolean; to: [number, number]; w: [number, number]; bend?: number; red?: boolean; desk?: boolean; port?: boolean }
 
+/**
+ * Desktop: the top-left corner stays clear for the stop's title and the button; the notes run down the
+ * left column below it and down the right column, with the idea boxed in red at the bottom right.
+ */
 const NOTES: NoteDef[] = [
-  { id: 'title', txt: L('LM-01 — sketch #4', 'LM-01 — esboço #4'), desk: [-14.4, 9.3, 1.1], port: null, w: [1.52, 1.6] },
-  { id: 'promise', txt: L('a plastic box  a promise to a hand', 'caixa de plástico  promessa a uma mão'), desk: [-14.4, 7.85, 0.66], port: null, w: [1.6, 1.69], strike: 13 },
-  { id: 'who', txt: L('who is it for?', 'para quem é?'), desk: [-14.4, 6.2, 0.85], port: null, w: [1.64, 1.69] },
-  { id: 'whoP', txt: L('who is\nit for?', 'para\nquem é?'), desk: null, port: [-9.7, 5.8, 0.95], w: [1.64, 1.69] },
-  { id: 'who2', txt: L('→ someone building their first one', '→ alguém montando o primeiro'), desk: [-13.8, 5.1, 0.64], port: null, w: [1.68, 1.73] },
-  { id: 'light', txt: L('how does a number become light?', 'como um número vira luz?'), desk: [-14.4, 3.2, 0.72], port: null, w: [1.7, 1.76] },
-  { id: 'px1', txt: L('128 × 128 px · 60 fps', '128 × 128 px · 60 fps'), desk: [-13.8, 2.15, 0.62], port: [-9.7, -14.3, 0.85], w: [1.77, 1.81], wp: [1.855, 1.875] },
-  { id: 'px2', txt: L('1 frame = 1000 / 60 = 16.7 ms', '1 quadro = 1000 / 60 = 16,7 ms'), desk: [-13.8, 1.2, 0.62], port: [-9.1, -15.6, 0.85], w: [1.8, 1.84], wp: [1.87, 1.89] },
-  { id: 'brain', txt: L('why does it\nneed a “brain”?', 'por que precisa\nde um “cérebro”?'), desk: [7.1, 3.4, 0.66], port: null, w: [1.72, 1.77] },
-  { id: 'fitts', txt: L('T = a + b · log2(1 + D/W)', 'T = a + b · log2(1 + D/W)'), desk: [-14.4, -1.0, 0.8], port: [-9.7, -10.7, 1.05], w: [1.8, 1.86] },
-  { id: 'fitts2', txt: L('bigger target → faster thumb', 'alvo maior → polegar mais rápido'), desk: [-13.8, -2.1, 0.64], port: [-9.1, -12.1, 0.85], w: [1.85, 1.89] },
-  { id: 'press', txt: L('what happens\nif I press it?', 'o que acontece\nse eu apertar?'), desk: [7.1, -2.0, 0.66], port: null, w: [1.82, 1.87] },
-  { id: 'pressP', txt: L('what if I\npress it?', 'e se eu\napertar?'), desk: null, port: [6.7, -3.7, 0.8], w: [1.82, 1.87] },
-  { id: 'power', txt: L('2 × AA = 3 V   P = 3 V × 0.1 A = 0.3 W', '2 × AA = 3 V   P = 3 V × 0,1 A = 0,3 W'), desk: [-14.4, -8.4, 0.64], port: null, w: [1.86, 1.91] },
-  { id: 'idea', txt: L('idea: clear shell → see inside!', 'ideia: casco transparente → ver por dentro!'), desk: [7.3, 9.9, 0.64], port: [-8.1, -21.6, 0.85], w: [1.88, 1.93], wp: [1.935, 1.965], red: true },
-  { id: 'loop1', txt: L('observe → question → take apart', 'observar → perguntar → desmontar'), desk: [-14.4, -4.8, 0.7], port: [-8.9, -17.9, 0.88], w: [1.89, 1.94] },
-  { id: 'loop2', txt: L('→ build → test → explain', '→ construir → testar → explicar'), desk: [-13.8, -5.9, 0.7], port: [-8.3, -19.2, 0.88], w: [1.92, 1.96] },
+  { id: 'title', txt: L('LM-01 — sketch #4', 'LM-01 — esboço #4'), desk: [6.6, 9.0, 1.15], port: null, w: [1.52, 1.6] },
+  { id: 'promise', txt: L('a plastic box  a promise to a hand', 'caixa de plástico  promessa a uma mão'), desk: null, port: null, w: [1.6, 1.69], strike: 13 },
+  { id: 'who', txt: L('who is it for?', 'para quem é?'), desk: [6.6, 6.6, 1.0], port: null, w: [1.62, 1.68] },
+  { id: 'whoP', txt: L('who is\nit for?', 'para\nquem é?'), desk: null, port: [-9.7, 5.8, 1.05], w: [1.64, 1.69] },
+  { id: 'who2', txt: L('→ someone building their first one', '→ alguém montando o primeiro'), desk: [7.0, 5.4, 0.8], port: null, w: [1.67, 1.72] },
+  { id: 'light', txt: L('how does a number become light?', 'como um número vira luz?'), desk: [-20.4, -0.3, 0.95], port: null, w: [1.7, 1.76] },
+  { id: 'px1', txt: L('128 × 128 px · 60 fps', '128 × 128 px · 60 fps'), desk: [-19.8, -1.6, 0.8], port: [-9.7, -14.3, 0.92], w: [1.77, 1.81], wp: [1.855, 1.875] },
+  { id: 'px2', txt: L('1 frame = 1000 / 60 = 16.7 ms', '1 quadro = 1000 / 60 = 16,7 ms'), desk: [-19.8, -2.8, 0.8], port: [-9.1, -15.7, 0.92], w: [1.8, 1.84], wp: [1.87, 1.89] },
+  { id: 'brain', txt: L('why does it\nneed a “brain”?', 'por que precisa\nde um “cérebro”?'), desk: [6.6, 2.6, 0.85], port: null, w: [1.72, 1.77] },
+  { id: 'fitts', txt: L('T = a + b · log2(1 + D/W)', 'T = a + b · log2(1 + D/W)'), desk: [-20.4, -4.9, 1.05], port: [-9.7, -10.7, 1.12], w: [1.8, 1.86] },
+  { id: 'fitts2', txt: L('bigger target → faster thumb', 'alvo maior → polegar mais rápido'), desk: [-19.8, -6.2, 0.8], port: [-9.1, -12.2, 0.92], w: [1.85, 1.89] },
+  { id: 'press', txt: L('what happens\nif I press it?', 'o que acontece\nse eu apertar?'), desk: [6.6, -1.6, 0.85], port: null, w: [1.82, 1.87] },
+  { id: 'pressP', txt: L('what if I\npress it?', 'e se eu\napertar?'), desk: null, port: [6.7, -3.7, 0.9], w: [1.82, 1.87] },
+  { id: 'power', txt: L('2 × AA = 3 V   P = 3 V × 0.1 A = 0.3 W', '2 × AA = 3 V   P = 3 V × 0,1 A = 0,3 W'), desk: null, port: null, w: [1.86, 1.91] },
+  { id: 'idea', txt: L('idea: a clear shell\n→ see inside!', 'ideia: casco transparente\n→ ver por dentro!'), desk: [7.4, -5.4, 1.05], port: [-7.9, -20.9, 1.0], w: [1.88, 1.93], wp: [1.935, 1.965], red: true },
+  { id: 'loop1', txt: L('observe → question → take apart', 'observar → perguntar → desmontar'), desk: [-20.4, -8.3, 0.9], port: [-8.9, -17.9, 0.95], w: [1.89, 1.94] },
+  { id: 'loop2', txt: L('→ build → test → explain', '→ construir → testar → explicar'), desk: [-19.8, -9.6, 0.9], port: [-8.3, -19.2, 0.95], w: [1.92, 1.96] },
 ];
 const ARROWS: ArrowDef[] = [
   { from: 'light', fromEnd: true, to: [-1.2, 4.2], w: [1.76, 1.785], bend: -0.25 },
@@ -161,14 +165,14 @@ export class Sketchbook {
     this.ring = el('g', { class: 'ring' }, this.svg);
     this.buildPencil();
     this.dims = { t90: penText('90', this.svg, 90, 'pencil-t'), t150: penText('150', this.svg, 150, 'pencil-t') };
-    NOTES.forEach((def, i) => this.notes.set(def.id, { def, pt: penText(t(def.txt), this.svg, 11 + i * 7, def.red ? 'red' : 'ink'), at: null }));
+    NOTES.forEach((def, i) => this.notes.set(def.id, { def, pt: penText(t(def.txt), this.svg, 11 + i * 7, def.red ? `red${def.id === 'idea' ? ' idea' : ''}` : 'ink'), at: null }));
     for (const def of ARROWS) {
       const g = el('g', { class: def.red ? 'pen red' : 'pen ink' }, this.svg);
       this.arrows.push({ def, path: el('path', { pathLength: 1 }, g), head: el('path', {}, g) });
     }
     const mk = (k: string, cls: string) => (this.extra[k] = el('path', { class: cls, pathLength: 1 }, this.svg));
     mk('underline', 'pen ink stroke'); mk('strike', 'pen red stroke'); mk('circle', 'pen red stroke'); mk('star', 'pen red stroke');
-    mk('loop', 'pen red stroke'); mk('loopHead', 'pen red stroke');
+    mk('loop', 'pen red stroke'); mk('loopHead', 'pen red stroke'); mk('ideaBox', 'pen red stroke idea');
     mk('chip', 'pencil hidden-line');
   }
 
@@ -355,7 +359,17 @@ export class Sketchbook {
       const st: P2[] = [];
       for (let i = 0; i <= 5; i++) { const a = Math.PI / 2 + (i * 4 * Math.PI) / 5; st.push({ x: scx + Math.cos(a) * sr, y: scy + Math.sin(a) * sr }); }
       this.stroke('star', st, win(T, s.portrait ? [1.93, 1.937] : [1.875, 1.885]));
-    } else this.stroke('star', [], 0);
+      // the idea is the point of the page: boxed in red, a quick hand-drawn frame around both lines
+      const w = (idea.pt.width / 1000) * f, lines = t(idea.def.txt).split('\n').length;
+      const x0 = scx - sr - 0.45, x1 = ix + w + 0.45, y0 = iy + f * 1.05, y1 = iy - f * (1.25 * (lines - 1) + 0.55);
+      const box: P2[] = [];
+      const corners: P2[] = [{ x: x0, y: y0 }, { x: x1, y: y0 + 0.08 }, { x: x1 + 0.05, y: y1 }, { x: x0 - 0.05, y: y1 - 0.06 }, { x: x0 + 0.02, y: y0 + 0.02 }, { x: x0 + 0.9, y: y0 + 0.1 }];
+      for (let i = 0; i < corners.length - 1; i++) for (let j = 0; j < 8; j++) {
+        const a = corners[i], b = corners[i + 1], k = j / 8;
+        box.push({ x: a.x + (b.x - a.x) * k + Math.sin(i * 3 + j) * 0.03, y: a.y + (b.y - a.y) * k + Math.cos(i * 2 + j) * 0.03 });
+      }
+      this.stroke('ideaBox', box, win(T, s.portrait ? [1.966, 1.98] : [1.93, 1.95]));
+    } else { this.stroke('star', [], 0); this.stroke('ideaBox', [], 0); }
     // the learning loop closes: an open ring around both lines, ending in an arrow back into "observe"
     const l1 = this.notes.get('loop1')!, l2 = this.notes.get('loop2')!;
     if (l1.at && l2.at) {

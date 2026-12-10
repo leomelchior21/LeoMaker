@@ -1,5 +1,6 @@
 import { bySlug, kinds, type Project } from './content/projects';
 import { getLang, onLang, t, ui } from './content/copy';
+import PALETTE from './content/logoPalette.json';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SLATS = 9;
@@ -75,6 +76,7 @@ export class ProjectSheet {
     if (!this.current) return;
     const to = this.origin;
     const tk = ++this.token;
+    const was = this.current;
     this.current = null;
     this.origin = null;
     const done = () => {
@@ -86,13 +88,14 @@ export class ProjectSheet {
     };
     this.returnFocus?.focus?.({ preventScroll: true });
     if (reduced) return done();
-    this.leave(to, tk).then(done);
+    this.leave(to, tk, was).then(done);
   }
 
   // ---------- transition ----------
   private anims: Animation[] = [];
   private ghostEl: HTMLElement | null = null;
   private stopAll() {
+    if (!this.current) this.galStop();
     this.anims.forEach((a) => a.cancel());
     this.anims = [];
     this.ghostEl?.remove();
@@ -146,7 +149,8 @@ export class ProjectSheet {
     const fr = from && from.isConnected ? from.getBoundingClientRect() : null;
     const visibleFrom = fr && fr.bottom > 0 && fr.top < innerHeight ? fr : null;
     this.slats(true, visibleFrom ? visibleFrom.top + visibleFrom.height / 2 : innerHeight / 2);
-    const heroImg = this.el.querySelector<HTMLElement>('.sheet-hero > img');
+    // the cover flies up into the top of the popup and dissolves into the logo's colours
+    const heroImg = this.el.querySelector<HTMLElement>('.sheet-hero');
     const src = p.cover || (p.shots && p.shots[0]);
     const unroll = (delay: number) => {
       this.el.style.clipPath = this.rolled();
@@ -172,18 +176,20 @@ export class ProjectSheet {
       unroll(160);
     }
   }
-  private leave(to: HTMLElement | null, tk: number): Promise<void> {
+  private leave(to: HTMLElement | null, tk: number, p: Project): Promise<void> {
     return new Promise((resolve) => {
       this.el.classList.remove('shown');
       this.scroller.scrollTo({ top: 0 });
-      const heroImg = this.el.querySelector<HTMLImageElement>('.sheet-hero > img');
+      const heroImg = this.el.querySelector<HTMLElement>('.sheet-hero');
+      const src = p.cover || (p.shots && p.shots[0]);
       const tr = to && to.isConnected ? to.getBoundingClientRect() : null;
       const visibleTo = tr && tr.bottom > 0 && tr.top < innerHeight ? tr : null;
       const roll = this.run(this.el, [{ clipPath: 'inset(0px 0px 0px 0px round 22px)' }, { clipPath: this.rolled() }], { duration: 420, easing: EASE });
       roll.onfinish = () => {
         if (tk !== this.token) return resolve();
-        if (visibleTo && heroImg) {
-          const g = this.ghost(heroImg.src, heroImg.getBoundingClientRect());
+        if (visibleTo && heroImg && src) {
+          const g = this.ghost(src, heroImg.getBoundingClientRect());
+          g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, fill: 'backwards' });
           this.el.style.visibility = 'hidden';
           to!.style.visibility = 'hidden';
           // fly from the hero back into the card
@@ -217,18 +223,21 @@ export class ProjectSheet {
     ].join('');
     const section = (title: string, body: string) => (body && body !== 'TODO' ? `<section><h4>${title}</h4><p>${body}</p></section>` : '');
     this.el.style.setProperty('--accent', p.accent);
-    const heroSrc = p.cover || (p.shots && p.shots[0]) || '';
+    // the top of the popup: no screenshot, just the logo on a soft fade of its own colours
+    const own = (PALETTE as Record<string, string[]>)[p.slug];
+    const pal = own?.length ? own : [p.accent]; // white logos fall back to the project's accent
+    (['--c1', '--c2', '--c3'] as const).forEach((v, i) => this.el.style.setProperty(v, pal[i % pal.length]));
     const title = p.logo
-      ? `<h2 id="sheet-title" class="rv has-logo" style="--d:1"><img src="${p.logo}" alt="${p.title}" decoding="async"></h2>`
-      : `<h2 id="sheet-title" class="rv" style="--d:1">${p.title}</h2>`;
+      ? `<h2 id="sheet-title" class="rv has-logo" style="--d:0"><img src="${p.logo}" alt="${p.title}" decoding="async"></h2>`
+      : `<h2 id="sheet-title" class="rv" style="--d:0">${p.title}</h2>`;
     this.el.innerHTML = `
       <button type="button" class="sheet-close" aria-label="${t(ui.close)}"><span>${t(ui.close)}</span> ✕</button>
       <div class="sheet-scroll" data-lenis-prevent>
-        <header class="sheet-hero">
-          ${heroSrc ? `<img src="${heroSrc}" alt="" decoding="async">` : `<div class="cover-type" style="--accent:${p.accent}"><span>${p.title}</span></div>`}
+        <header class="sheet-hero${p.logo ? ' has-logo' : ''}">
+          <i class="sheet-glow" aria-hidden="true"></i>
           <div class="sheet-hero-text">
-            <span class="sheet-kicker rv" style="--d:0">${t(kinds[p.kind])} · ${p.year} · ${t(p.stage)}</span>
             ${title}
+            <span class="sheet-kicker rv" style="--d:1">${t(kinds[p.kind])} · ${p.year} · ${t(p.stage)}</span>
             <p class="sheet-summary rv" style="--d:2">${t(p.summary)}</p>
             ${links ? `<div class="sheet-links rv" style="--d:3">${links}</div>` : ''}
           </div>
@@ -259,44 +268,112 @@ export class ProjectSheet {
     const shots = (p.shots || []).filter((s) => !s.includes('-phone'));
     return shots.length ? shots : p.cover ? [p.cover] : [];
   }
+  /**
+   * The gallery: a carousel that moves on its own (smoothly, one screen every few seconds) with clear
+   * arrows, dots and swipe/drag to go through the screens; the centred one opens full screen.
+   */
   private galleryHTML(p: Project) {
     const imgs = this.images(p);
     const pt = getLang() === 'pt';
     if (!imgs.length) return '';
     const alt = (i: number) => `${p.title} — ${pt ? 'tela' : 'screen'} ${i + 1} ${pt ? 'de' : 'of'} ${imgs.length}`;
+    const many = imgs.length > 1;
+    const arrow = (d: 'prev' | 'next') => `<button type="button" class="gal-${d}" aria-label="${d === 'prev' ? (pt ? 'Tela anterior' : 'Previous screen') : (pt ? 'Próxima tela' : 'Next screen')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d === 'prev' ? 'M15 5l-7 7 7 7' : 'M9 5l7 7-7 7'}"/></svg></button>`;
     return `
-      <div class="gal">
-        <button type="button" class="gal-main${imgs[0].includes('-paper') ? ' contain' : ''}" aria-label="${pt ? 'Ampliar imagem' : 'Enlarge image'}">
-          <img src="${imgs[0]}" alt="${alt(0)}" decoding="async">
-          ${imgs.length > 1 ? `<span class="gal-count">1 / ${imgs.length}</span>` : ''}
-        </button>
-        ${imgs.length > 1 ? `<div class="gal-strip" role="list">${imgs.map((src, i) => `<button type="button" role="listitem" class="gal-th${i === 0 ? ' on' : ''}${src.includes('-paper') ? ' contain' : ''}" data-i="${i}" aria-label="${alt(i)}"><img src="${src}" alt="" loading="lazy" decoding="async"></button>`).join('')}</div>` : ''}
+      <div class="gal${many ? ' many' : ''}" role="region" aria-roledescription="carousel" aria-label="${pt ? 'Telas do projeto' : 'Project screens'}">
+        <div class="gal-view">
+          <div class="gal-track">${imgs.map((src, i) => `<button type="button" class="gal-slide${i === 0 ? ' on' : ''}${src.includes('-paper') ? ' contain' : ''}" data-i="${i}" aria-label="${alt(i)}"><img src="${src}" alt="" decoding="async" draggable="false"></button>`).join('')}</div>
+          ${many ? arrow('prev') + arrow('next') : ''}
+        </div>
+        ${many ? `<div class="gal-dots">${imgs.map((_, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-i="${i}" aria-label="${alt(i)}"><i></i></button>`).join('')}</div>` : ''}
         ${p.shotsNote ? `<p class="gal-note">${t(p.shotsNote)}</p>` : ''}
       </div>`;
   }
   private galIndex = 0;
+  private galTimer = 0;
+  private galStop = () => {};
   private wireGallery(p: Project) {
+    this.galStop();
     const imgs = this.images(p);
     this.galIndex = 0;
-    const main = this.el.querySelector<HTMLButtonElement>('.gal-main');
-    if (!main) return;
-    const img = main.querySelector('img')!;
-    img.onerror = () => { main.closest('.sheet-gal')?.remove(); };
-    const show = (i: number) => {
-      this.galIndex = (i + imgs.length) % imgs.length;
-      img.animate([{ opacity: 0.25 }, { opacity: 1 }], { duration: 260 });
-      img.src = imgs[this.galIndex];
-      main.classList.toggle('contain', imgs[this.galIndex].includes('-paper'));
-      const c = main.querySelector('.gal-count'); if (c) c.textContent = `${this.galIndex + 1} / ${imgs.length}`;
-      this.el.querySelectorAll<HTMLElement>('.gal-th').forEach((b, k) => {
-        b.classList.toggle('on', k === this.galIndex);
-        if (k === this.galIndex) b.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-      });
+    const gal = this.el.querySelector<HTMLElement>('.gal');
+    if (!gal) return;
+    const view = gal.querySelector<HTMLElement>('.gal-view')!, track = gal.querySelector<HTMLElement>('.gal-track')!;
+    const slides = Array.from(track.children) as HTMLElement[];
+    const dots = Array.from(gal.querySelectorAll<HTMLElement>('.gal-dots button'));
+    slides[0].querySelector('img')!.onerror = () => { this.el.querySelector('.sheet-gal')?.remove(); };
+    const n = imgs.length, DWELL = 3600;
+    let drag = 0, paused = false, held = false;
+    const offset = (i: number) => {
+      const w = slides[0].offsetWidth, gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      return (view.clientWidth - w) / 2 - i * (w + gap);
     };
-    this.el.querySelectorAll<HTMLButtonElement>('.gal-th').forEach((b) => (b.onclick = () => show(+b.dataset.i!)));
-    main.onclick = () => this.lightbox(p, this.galIndex, show);
+    const place = (animate: boolean) => {
+      track.style.transition = animate ? '' : 'none';
+      track.style.transform = `translateX(${(offset(this.galIndex) + drag).toFixed(1)}px)`;
+    };
+    const show = (i: number, animate = true) => {
+      this.galIndex = (i + n) % n;
+      slides.forEach((s, k) => { s.classList.toggle('on', k === this.galIndex); s.tabIndex = k === this.galIndex ? 0 : -1; });
+      dots.forEach((d, k) => d.classList.toggle('on', k === this.galIndex));
+      place(animate);
+      schedule();
+    };
+    // autoplay: a steady rhythm, paused while the visitor is looking closely (hover, focus, a finger down, a lightbox)
+    const schedule = () => {
+      clearTimeout(this.galTimer);
+      gal.classList.remove('ticking'); void gal.offsetWidth;
+      if (n < 2 || paused || held || reduced) return;
+      gal.classList.add('ticking');
+      this.galTimer = window.setTimeout(() => { if (this.current && document.contains(gal)) show(this.galIndex + 1); }, DWELL);
+    };
+    const pause = (v: boolean) => { paused = v; schedule(); };
+    gal.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') pause(true); });
+    gal.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') pause(false); });
+    gal.addEventListener('focusin', () => pause(true));
+    gal.addEventListener('focusout', () => pause(false));
+    gal.querySelector<HTMLElement>('.gal-prev')?.addEventListener('click', () => show(this.galIndex - 1));
+    gal.querySelector<HTMLElement>('.gal-next')?.addEventListener('click', () => show(this.galIndex + 1));
+    dots.forEach((d) => (d.onclick = () => show(+d.dataset.i!)));
+    // drag / swipe
+    let x0 = 0, y0 = 0, id = -1, moved = false, horiz = false;
+    view.addEventListener('pointerdown', (e) => {
+      if ((e.target as HTMLElement).closest('.gal-prev,.gal-next') || e.button > 0) return;
+      id = e.pointerId; x0 = e.clientX; y0 = e.clientY; moved = false; horiz = false; held = true; schedule();
+    });
+    view.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      if (!horiz && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { horiz = true; view.setPointerCapture(id); }
+      if (!horiz) return;
+      moved = true; drag = dx; place(false);
+    });
+    const up = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = -1; held = false;
+      const dx = drag; drag = 0;
+      if (moved && Math.abs(dx) > 50) show(this.galIndex + (dx < 0 ? 1 : -1));
+      else if (moved) show(this.galIndex);
+      else {
+        const s = (e.target as HTMLElement).closest<HTMLElement>('.gal-slide');
+        if (s && +s.dataset.i! !== this.galIndex) show(+s.dataset.i!);
+        else if (s) { pause(true); this.lightbox(p, this.galIndex, (i) => show(i, false), () => pause(false)); }
+        else schedule();
+      }
+    };
+    view.addEventListener('pointerup', up);
+    view.addEventListener('pointercancel', up);
+    slides.forEach((s) => s.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pause(true); this.lightbox(p, this.galIndex, (i) => show(i, false), () => pause(false)); }
+      if (e.key === 'ArrowRight') show(this.galIndex + 1);
+      if (e.key === 'ArrowLeft') show(this.galIndex - 1);
+    }));
+    const onResize = () => place(false);
+    addEventListener('resize', onResize);
+    this.galStop = () => { clearTimeout(this.galTimer); removeEventListener('resize', onResize); };
+    requestAnimationFrame(() => show(0, false));
   }
-  private lightbox(p: Project, start: number, sync: (i: number) => void) {
+  private lightbox(p: Project, start: number, sync: (i: number) => void, onClose?: () => void) {
     const imgs = this.images(p);
     const pt = getLang() === 'pt';
     const box = document.createElement('div');
@@ -313,7 +390,7 @@ export class ProjectSheet {
     const im = box.querySelector('img')!;
     let i = start;
     const go = (k: number) => { i = (k + imgs.length) % imgs.length; im.src = imgs[i]; im.alt = `${p.title} — ${i + 1} / ${imgs.length}`; box.querySelector('.lb-count')!.textContent = `${i + 1} / ${imgs.length}`; sync(i); };
-    const close = () => { removeEventListener('keydown', key, true); box.remove(); (this.el.querySelector('.gal-main') as HTMLElement | null)?.focus(); };
+    const close = () => { removeEventListener('keydown', key, true); box.remove(); (this.el.querySelector('.gal-slide.on') as HTMLElement | null)?.focus({ preventScroll: true }); onClose?.(); };
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); close(); }
       else if (e.key === 'ArrowRight') go(i + 1);

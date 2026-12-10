@@ -30,12 +30,12 @@ const TURN_HALF = 0.5;
 export interface Pose { yaw: number; pitch: number; roll: number; ox: number; oy: number; dist: number }
 const POSES: Record<ModeId, Pose> = {
   hero: { yaw: 0.5, pitch: -0.1, roll: 0.34, ox: 0.11, oy: 0.0, dist: 43 },
-  design: { yaw: -0.8, pitch: -0.12, roll: 0.05, ox: -0.17, oy: 0.0, dist: 50 },
+  design: { yaw: -0.8, pitch: -0.12, roll: 0.05, ox: 0.1, oy: 0.03, dist: 52 },
   technology: { yaw: 1.1, pitch: -0.2, roll: 0.03, ox: 0.15, oy: 0.02, dist: 60 },
   pedagogy: { yaw: -1.1, pitch: -0.18, roll: -0.03, ox: -0.14, oy: 0.02, dist: 60 },
 };
 /** Chapter 01: straight front view, like a drawing lying on the desk (a hair of roll, as a hand places paper). */
-const PAGE_POSE: Pose = { yaw: 0, pitch: 0, roll: -0.035, ox: -0.1, oy: 0.03, dist: 50 };
+const PAGE_POSE: Pose = { yaw: 0, pitch: 0, roll: -0.025, ox: 0.05, oy: 0.03, dist: 50 };
 const PAGE_POSE_P: Pose = { yaw: 0, pitch: 0, roll: -0.02, ox: 0, oy: 0.22, dist: 84 };
 /** How opaque the chapter-01 paper is over the 3D (Sketchbook draws it; at 1 the 3D needs no frame). */
 export const pageCoverAt = (T: number) => smooth(1.44, 1.56, T) * (1 - smooth(2.0, 2.2, T));
@@ -89,8 +89,8 @@ export const laserAt = (T: number) => smooth(FAB.job[0], FAB.job[1] - 0.01, T);
 export const refineAt = (T: number) => smooth(FAB.refine[0], FAB.refine[1], T);
 /** Where the printer and the laser stand, and where the two finished parts wait (world space, camera-facing). */
 const STATIONS = {
-  print: { pos: [-10.6, -1.2, 0], rot: [0.2, -0.24, 0], pPos: [0, 6, 0] },
-  laser: { pos: [6.6, -3.4, -1.5], rot: [-1.0, -0.3, 0], pPos: [0, -10.2, -1.5] },
+  print: { pos: [-10.6, -1.2, 0], rot: [0.2, -0.24, 0], pPos: [0, 3.4, 0] },
+  laser: { pos: [6.6, -3.4, -1.5], rot: [-1.0, -0.3, 0], pPos: [0, -17.6, -1.5] },
   pairBack: { pos: [-5.7, -0.4, 0], rot: [-0.08, 0.32, 0.02], pPos: [-5.3, 0.5, 0] },
   pairFront: { pos: [5.7, -0.4, 0], rot: [-0.08, -0.32, -0.02], pPos: [5.3, 0.5, 0] },
   offBack: { pos: [-75, -3, 0], rot: [-0.08, 0.6, 0.1], pPos: [-45, 0.5, 0] },
@@ -118,7 +118,8 @@ function poseAt(T: number, portrait: boolean): Pose {
   if (portrait) {
     // the printer + laser side by side need more room on a phone: back off a little during the fab
     const fab = smooth(4.0, 4.22, T) * (1 - smooth(5.0, 5.3, T));
-    p = { ...p, ox: 0, oy: 0.13 - 0.03 * fab, dist: p.dist * 1.75 * (1 + 0.14 * fab), yaw: p.yaw * 0.55, pitch: p.pitch - 0.25 };
+    const heroK = T < 1.3 ? 1 - smooth(0.5, 1.2, T) : smooth(7.9, 8.6, T);
+    p = { ...p, ox: 0, oy: (0.13 - 0.03 * fab) * (1 - heroK), dist: p.dist * 1.75 * (1 + 0.14 * fab), yaw: p.yaw * 0.55, pitch: p.pitch - 0.25 };
     mix(PAGE_POSE_P, pageAt(T));
   }
   return p;
@@ -128,14 +129,15 @@ function poseAt(T: number, portrait: boolean): Pose {
  * The guided tour's stops on the timeline: opening · education (the page fully written) · design
  * (exploded, dimensioned, the UX marks on) · prototype (the board runs its code) · finished product.
  */
-export const STOPS = [0, 1.985, 3.66, 6.5, CHAPTERS * 0.9999];
-/** Visibility of each stop's sentence (0 = the opening statement … 4 = the closing one), as a function of T. */
+export const STOPS = [0, 1.985, 3.66, 4.6, 6.5, CHAPTERS * 0.9999];
+/** Visibility of each stop's sentence (1 education … 4 system, 5 the closing statement), as a function of T. */
 export function stepK(i: number, T: number) {
   switch (i) {
     case 0: return 1 - smooth(0.25, 0.6, T);
     case 1: return smooth(1.5, 1.72, T) * (1 - smooth(2.02, 2.2, T));
     case 2: return smooth(2.72, 2.95, T) * (1 - smooth(3.8, 3.95, T));
-    case 3: return smooth(4.3, 4.5, T) * (1 - smooth(6.9, 7.05, T));
+    case 3: return smooth(4.24, 4.4, T) * (1 - smooth(4.96, 5.08, T));
+    case 4: return smooth(5.16, 5.36, T) * (1 - smooth(6.9, 7.05, T));
     default: return smooth(8.5, 8.75, T);
   }
 }
@@ -157,6 +159,8 @@ export class Experience {
   game = new Game();
   /** Drag to turn the console in the opening and closing shots (with a little inertia). */
   private spin = { yaw: 0, pitch: 0, vy: 0, vp: 0, down: false, id: -1, x: 0, y: 0, touch: false, cursor: '' };
+  /** Has the visitor turned the console yet (hides the invitation)? */
+  spun = false;
   screen!: THREE.MeshPhysicalMaterial;
   overlay: Overlay;
   canvas: HTMLCanvasElement;
@@ -331,6 +335,7 @@ export class Experience {
       if (!sp.down || e.pointerId !== sp.id) return;
       const dx = e.clientX - sp.x, dy = e.clientY - sp.y;
       sp.x = e.clientX; sp.y = e.clientY;
+      if (Math.abs(sp.yaw) > 0.6) this.spun = true;
       sp.vy = dx * 0.0095; sp.yaw += sp.vy;
       if (!sp.touch) { sp.vp = dy * 0.006; sp.pitch = Math.max(-0.7, Math.min(0.7, sp.pitch + sp.vp)); }
     });
@@ -465,9 +470,9 @@ export class Experience {
    * the code and the copy on a phone), tilted back like a board on a desk and turning a little as you read.
    */
   private bench(pose: Pose, s: FrameState) {
-    const D = s.portrait ? 78 : 37; // distance from the camera
+    const D = s.portrait ? 60 : 37; // distance from the camera
     const halfH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * D, halfW = halfH * this.camera.aspect;
-    const fx = s.portrait ? 0.5 : 0.47, fy = s.portrait ? 0.7 : 0.51; // desktop: centred, the code card on its right
+    const fx = s.portrait ? 0.5 : 0.47, fy = s.portrait ? 0.35 : 0.51; // phone: the board on top, the code under it // desktop: centred, the code card on its right
     const turn = smooth(FAB.place[1], FAB.pulse[1], s.T);
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.34, -0.26 + 0.2 * turn, 0.05, 'YXZ'));
     const centre = new THREE.Vector3((fx - (0.5 + pose.ox)) * 2 * halfW, -(fy - (0.5 - pose.oy)) * 2 * halfH, pose.dist - D);

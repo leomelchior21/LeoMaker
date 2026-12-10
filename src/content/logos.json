@@ -1,10 +1,20 @@
 {
  "ardudeck": "/projects/ardudeck/logo.png",
+ "atlas": "/projects/atlas/logo.png",
+ "biomimi": "/projects/biomimi/logo.png",
  "coldcase": "/projects/coldcase/logo.png",
+ "edumake": "/projects/edumake/logo.png",
+ "fishuino": "/projects/fishuino/logo.png",
  "hexcity": "/projects/hexcity/logo.svg",
  "jamboo": "/projects/jamboo/logo.png",
+ "makerpress": "/projects/makerpress/logo.png",
  "modbox": "/projects/modbox/logo.png",
  "output-league": "/projects/output-league/logo.png",
  "pixpy": "/projects/pixpy/logo.png",
- "sharpie": "/projects/sharpie/logo.png"
+ "plano": "/projects/plano/logo.png",
+ "profe": "/projects/profe/logo.png",
+ "pyxies": "/projects/pyxies/logo.png",
+ "sharpie": "/projects/sharpie/logo.png",
+ "sus-urb": "/projects/sus-urb/logo.png",
+ "urban-lens": "/projects/urban-lens/logo.png"
 }

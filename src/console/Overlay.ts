@@ -94,16 +94,15 @@ export class Overlay {
         <p class="kicker">${st.id} — ${t(st.label)}</p>
         <h2>${t(st.sentence)}</h2>
       </article>`)).join('');
-    const fin = steps[steps.length - 1];
-    const finWords = t(L('Form, function and|purpose|in one object.', 'Forma, função e|propósito|num só objeto.')).split('|');
+    const touch = matchMedia('(pointer: coarse)').matches;
     const hero = m === 'hero' ? `
       <div class="hero-title"><h1>Leo Maker<br>/ ${lang === 'pt' ? 'Portfólio' : 'Portfolio'}</h1></div>
-      <div class="hero-statement hs-open" aria-label="${t(L('Form. Function. Purpose.', 'Forma. Função. Propósito.'))}">
-        <p><span class="muted">${t(L('Form.', 'Forma.'))}</span><br><span class="muted">${t(L('Function.', 'Função.'))}</span><br><span class="hl">${t(L('Purpose.', 'Propósito.'))}</span></p>
+      <div class="hero-statement hs-final" aria-label="${t(L('Form. Function. Purpose.', 'Forma. Função. Propósito.'))}">
+        <p><span class="muted">${t(L('Form.', 'Forma.'))}</span> <span class="muted">${t(L('Function.', 'Função.'))}</span> <span class="hl">${t(L('Purpose.', 'Propósito.'))}</span></p>
       </div>
-      <div class="hero-statement hs-final" aria-label="${t(fin.sentence)}">
-        <p class="kicker">${fin.id} — ${t(fin.label)}</p>
-        <p class="hs-big"><span class="muted">${finWords[0]}</span><br><span class="hl">${finWords[1]}</span><br>${finWords[2]}</p>
+      <div class="spin-hint" aria-hidden="true">
+        <svg viewBox="0 0 64 28"><path class="sh-arc" d="M8 17c6 6 42 6 48 0"/><path class="sh-tip" d="M51 13l5 4-6 2"/><path class="sh-tip" d="M13 13l-5 4 6 2"/><circle class="sh-dot" cx="32" cy="22" r="3.2"/></svg>
+        <span>${t(touch ? ui.swipeSpin : ui.dragSpin)}</span>
       </div>
       <div class="hero-credits">© 2026 Leo Maker<br>${t(L('Design · Technology', 'Design · Tecnologia'))}<br>· ${t(L('Education', 'Educação'))}</div>
       <button class="hero-arrow" type="button" aria-label="${t(ui.scroll)}"><svg viewBox="0 0 24 40" aria-hidden="true"><path d="M12 2v32M4 26l8 9 8-9"/></svg></button>` : '';
@@ -270,13 +269,16 @@ export class Overlay {
     const H = this.layers.hero;
     if (H.style.visibility !== 'hidden') {
       const k0 = chapterK(0, T), k7 = chapterK(CHAPTERS - 1, T);
-      const s0 = stepK(0, T), s4 = stepK(4, T);
-      // the opening statement, then the closing sentence in the same place
-      const ho = H.querySelector('.hs-open') as HTMLElement, hf = H.querySelector('.hs-final') as HTMLElement;
-      ho.style.opacity = s0.toFixed(3);
-      ho.style.transform = `translateY(${((1 - s0) * 24).toFixed(1)}px)`;
-      hf.style.opacity = s4.toFixed(3);
-      hf.style.transform = `translateY(${((1 - s4) * 24).toFixed(1)}px)`;
+      const s5 = stepK(5, T);
+      // "Form. Function. Purpose." closes the story (the opening is just the name and the object)
+      const hf = H.querySelector('.hs-final') as HTMLElement;
+      hf.style.opacity = s5.toFixed(3);
+      hf.style.transform = `translateY(${((1 - s5) * 24).toFixed(1)}px)`;
+      // an invitation to turn the console, until the visitor has done it once
+      const hint = H.querySelector('.spin-hint') as HTMLElement;
+      const kh = this.x.spun ? 0 : smooth(8.75, 8.95, T);
+      hint.style.opacity = kh.toFixed(3);
+      hint.classList.toggle('on', kh > 0.5);
       (H.querySelector('.hero-title') as HTMLElement).style.opacity = Math.max(k0, k7).toFixed(3);
       (H.querySelector('.hero-credits') as HTMLElement).style.opacity = k0.toFixed(3);
       const arrow = H.querySelector('.hero-arrow') as HTMLElement;

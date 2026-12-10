@@ -85,8 +85,10 @@ export interface Step { id: string; mode: ModeId; label: L; sentence: L }
 export const steps: Step[] = [
   { id: '01', mode: 'pedagogy', label: { en: 'Education', pt: 'Educação' }, sentence: { en: 'Every project starts with a question: who is it for?', pt: 'Todo projeto começa com uma pergunta: para quem?' } },
   { id: '02', mode: 'design', label: { en: 'Design', pt: 'Design' }, sentence: { en: 'Design is imagining with precision.', pt: 'Design é imaginar com precisão.' } },
-  { id: '03', mode: 'technology', label: { en: 'Prototype', pt: 'Protótipo' }, sentence: { en: 'A prototype is an idea tested by hand.', pt: 'Protótipo é a ideia testada com as mãos.' } },
-  { id: '04', mode: 'hero', label: { en: 'Finished product', pt: 'Produto final' }, sentence: { en: 'Form, function and purpose in one object.', pt: 'Forma, função e propósito num só objeto.' } },
+  { id: '03', mode: 'technology', label: { en: 'Fabrication', pt: 'Fabricação' }, sentence: { en: 'Making is thinking with your hands.', pt: 'Fazer é pensar com as mãos.' } },
+  { id: '04', mode: 'technology', label: { en: 'System', pt: 'Sistema' }, sentence: { en: 'A system is a conversation between parts.', pt: 'Um sistema é uma conversa entre partes.' } },
+  // the closing stop: the hero poster says "Form. Function. Purpose." (the label only names the button)
+  { id: '05', mode: 'hero', label: { en: 'Finished product', pt: 'Produto final' }, sentence: { en: 'Form. Function. Purpose.', pt: 'Forma. Função. Propósito.' } },
 ];
 
 export const ui = {
@@ -105,6 +107,8 @@ export const ui = {
   back: { en: 'Back', pt: 'Voltar' },
   skip: { en: 'Skip', pt: 'Pular' },
   seeWorks: { en: 'See the creations!', pt: 'Veja as criações!' },
+  dragSpin: { en: 'Drag to turn it', pt: 'Arraste para girar' },
+  swipeSpin: { en: 'Swipe to turn it', pt: 'Deslize para girar' },
   openLive: { en: 'Open live', pt: 'Abrir online' },
   openLocal: { en: 'Open local demo', pt: 'Abrir demo local' },
   code: { en: 'Source code', pt: 'Código-fonte' },

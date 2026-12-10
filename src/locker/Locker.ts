@@ -15,6 +15,11 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const LAYERS = ASSETS.layers as Record<'interior' | 'books' | 'career' | 'medals', Layer>;
 /** Which object opens which part of the CV; the order is the hit-test order (front first). */
 const OBJECTS: [Item, keyof typeof LAYERS][] = [['awards', 'medals'], ['education', 'books'], ['career', 'career']];
+/** The medals are drawn 35% larger than rendered (user, 2026-12-10), still hanging from the same point on the shelf. */
+{
+  const m = LAYERS.medals, K = 1.35, hx = m.x + m.w * 0.41;
+  m.w = Math.round(m.w * K); m.h = Math.round(m.h * K); m.x = Math.round(hx - m.w * 0.41);
+}
 /** Knocks it takes to open the door. */
 const KNOCKS = 4;
 

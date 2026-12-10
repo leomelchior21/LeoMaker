@@ -1,0 +1,50 @@
+{
+ "biomimi": [
+  "#e89e18",
+  "#4684e4",
+  "#ee6b44"
+ ],
+ "coldcase": [
+  "#a7423a"
+ ],
+ "edumake": [
+  "#a570d9",
+  "#bc70c5",
+  "#d271b9"
+ ],
+ "jamboo": [
+  "#3fe0d7",
+  "#b83d84"
+ ],
+ "makerpress": [
+  "#c1ec68"
+ ],
+ "modbox": [
+  "#fb490c"
+ ],
+ "output-league": [
+  "#0d3b8a",
+  "#2bbeed",
+  "#d89c0f"
+ ],
+ "pixpy": [
+  "#b3ec48"
+ ],
+ "plano": [
+  "#906cff"
+ ],
+ "profe": [
+  "#eaab3b"
+ ],
+ "pyxies": [
+  "#f3be47",
+  "#512597",
+  "#fff18d"
+ ],
+ "sharpie": [
+  "#7296e6"
+ ],
+ "urban-lens": [
+  "#00d5f1"
+ ]
+}

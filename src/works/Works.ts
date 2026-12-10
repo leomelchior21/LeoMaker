@@ -23,6 +23,8 @@ export class Works {
 
   constructor(public section: HTMLElement, public openProject: (slug: string, from?: HTMLElement) => void) {
     this.featured = projects.filter((p) => !p.archive && p.slug !== 'orixas');
+    // the logos swap in as the drum turns: have them ready so none flashes in late
+    for (const p of this.featured) if (p.logo) new Image().src = p.logo;
     this.build();
     onLang(() => this.build());
     addEventListener('scroll', () => { if (!this.snapping) this.lastScroll = performance.now(); }, { passive: true });
@@ -46,9 +48,8 @@ export class Works {
     this.section.style.setProperty('--n', String(n));
     this.section.innerHTML = `
       <div class="wk-intro">
-        <p class="kicker">${t(L('Chapter 09 / Work', 'Capítulo 09 / Trabalhos'))} — Creative Learning Experience</p>
-        <h2>${t(L('Things I built so that other people could learn.', 'Coisas que construí para que outras pessoas aprendessem.'))}</h2>
-        <p class="wk-count">${n} ${t(L('projects', 'projetos'))} · 2019–2026 · ${t(L('design, code, pedagogy and fabrication by Leo', 'design, código, pedagogia e fabricação por Leo'))}</p>
+        <h2>${t(L('What I built so that other people could learn.', 'O que construí para que outras pessoas pudessem aprender.'))}</h2>
+        <p class="wk-sub">${t(L('Original projects in pedagogical sovereignty.', 'Projetos originais em soberania pedagógica.'))}</p>
       </div>
       <div class="wk-stack-wrap" style="height:${n * 70 + 100}vh">
         <div class="wk-stage">
@@ -56,6 +57,7 @@ export class Works {
             <p class="wk-num">01</p>
             <span class="wk-rule"></span>
             <h3 class="wk-title"></h3>
+            <p class="wk-desc"></p>
             <ul class="wk-tags"></ul>
             <div class="wk-actions"></div>
           </div></div>
@@ -126,6 +128,8 @@ export class Works {
       ? `<img src="${p.logo}" alt="${p.title}" decoding="async" onerror="this.parentNode.classList.remove('has-logo');this.replaceWith(document.createTextNode('${p.title.replace(/'/g, '')}'))">`
       : p.title.split(/\s+/).join('<br>');
     title.style.setProperty('--len', String(Math.max(...p.title.split(/\s+/).map((w) => w.length))));
+    // phones: a one-line idea of the project under its logo
+    (left.querySelector('.wk-desc') as HTMLElement).textContent = t(p.summary).split(/(?<=\.)\s/)[0];
     (left.querySelector('.wk-tags') as HTMLElement).innerHTML = [t(kinds[p.kind]), t(p.audience), t(p.stage)].map((x) => `<li>${x}</li>`).join('');
     (left.querySelector('.wk-actions') as HTMLElement).innerHTML = `<button type="button" class="wk-open" data-open="${p.slug}">${lang === 'pt' ? 'Ver projeto' : 'View project'} →</button>`;
     left.querySelector<HTMLElement>('.wk-open')!.onclick = () => this.openProject(p.slug, this.cards[i]);

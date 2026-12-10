@@ -35,6 +35,7 @@ export class Guide {
     x.override = 0;
     this.render();
     onLang(() => this.render());
+    addEventListener('resize', () => this.place());
     addEventListener('keydown', (e) => {
       if (this.done || (e.target as HTMLElement).closest('button,input,textarea')) return;
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); this.next(); }
@@ -71,6 +72,21 @@ export class Guide {
     this.skipBtn.innerHTML = `${t(ui.skip)}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v13M5 11l5 5 5-5"/></svg>`;
     this.skipBtn.setAttribute('aria-label', pt ? 'Pular para o armário' : 'Skip to the locker');
     this.paintTheme();
+    this.place();
+  }
+
+  /**
+   * Desktop: the button sits right under the title of the stop it belongs to (the name at the opening and
+   * at the close, the stop's sentence in between). Phones keep it at the bottom, under the thumb.
+   */
+  place() {
+    if (innerWidth < 760) { this.root.style.removeProperty('--gy'); return; }
+    const s = this.playing ? this.target : this.stop;
+    const ref = (s === 0 || s === STOPS.length - 1
+      ? this.x.stage.querySelector('.ml-hero .hero-title')
+      : this.x.stage.querySelector(`.ch[data-step="${s}"]`)) as HTMLElement | null;
+    if (!ref) return;
+    this.root.style.setProperty('--gy', `${Math.round(ref.offsetTop + ref.offsetHeight + 30)}px`);
   }
 
   /** The chrome follows the mode on screen (dark grounds vs. paper and glass). */
